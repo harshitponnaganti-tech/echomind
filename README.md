@@ -69,3 +69,27 @@ JavaScript syntax and element references were checked, and a simulated DOM test 
 - The optional `phraseUsage` field is validated on load and import. The original storage key and existing fields remain in use.
 
 Run the app by opening index.html or serving this directory with a local HTTP server. No API key is needed.
+
+
+## v3.0
+
+Local spelling suggestions require explicit acceptance. Voice categories are assigned by the user because browser metadata does not reliably identify age or gender. The expression selector passes its choice to a future provider through `EchoMindV3.setSpeechProvider({ apply(utterance, emotion, context) {} })`. Standard Web Speech does not guarantee emotional prosody and the default provider leaves speech unchanged.
+
+### Secure SOS server
+
+Node 18 or newer is required for SOS. Start with `node server/server.js` and open `http://localhost:4173`. The static app still works without the server, but SOS delivery requires it.
+
+Set these environment variables on the server only
+
+- `ECHOMIND_ACCESS_TOKEN` a random secret of at least 24 characters for Settings login.
+- `ECHOMIND_VAULT_KEY` 32 random bytes encoded as base64. Keep it safe and backed up separately.
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` for SMS and calls.
+- `TWILIO_VERIFY_SERVICE_SID` for guardian phone verification.
+- `TWILIO_WHATSAPP_FROM` and `TWILIO_WHATSAPP_CONTENT_SID` for an authorized WhatsApp Business sender and approved template with variable 1 for the message.
+- Optional `ECHOMIND_VAULT_PATH` outside the public project and `PORT`.
+
+Obtain guardian consent before requesting verification. Enter the code received by the guardian to verify the number. Contacts are encrypted at rest in a private server-side vault. Do not commit secrets or vault files. The server binds to loopback. For deployment, use an HTTPS reverse proxy, set `PUBLIC_ORIGIN` to the exact HTTPS origin, secure access to the server and arrange an independent security review. The server is designed for a single trusted account. The access token is not a multi-user identity system.
+
+SOS attempts SMS, WhatsApp and calls independently for each verified contact. Provider acceptance is not delivery or acknowledgement. Status is polled while the server is running. Missing credentials result in failed/unavailable status. No location is collected. Guardian acknowledgement is not implemented. This is not an emergency services dispatch system. Contact local emergency services directly when needed.
+
+Run simulated tests with `node --test tests/*.test.js`. Real provider delivery and device voice behavior require separate verification with consenting contacts.

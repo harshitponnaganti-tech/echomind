@@ -198,6 +198,7 @@
       updateSpeakVisuals();
     };
 
+    if (window.EchoMindV3) window.EchoMindV3.applySpeech(utter, phraseId === 'instant' ? 'instant' : 'sentence');
     speakingUtterance = utter;
     if (recordStat) {
       recordHistory(clean);
@@ -377,6 +378,7 @@
   function setLanguage(langCode) {
     state.lang = langCode;
     document.documentElement.lang = langCode;
+    document.dispatchEvent(new Event('echomind:language'));
     saveState();
     renderAll();
   }
@@ -733,6 +735,7 @@
     $('btn-clear-sentence').disabled = !hasWords;
 
     renderSuggestions();
+    document.dispatchEvent(new Event('echomind:sentence'));
   }
 
   /* ========================================================================
@@ -1573,6 +1576,27 @@
     state.view = initialHash;
   }
 
+  window.EchoMindBridge = {
+    language: () => state.lang,
+    words: () => getAllCards().map(c => c.label).concat(state.phrases.map(p => p.texts[state.lang] || p.texts.en)),
+    sentence: () => state.sentence.map(s => s.text).join(' ').trim(),
+    correctSentence: (start, end, replacement) => {
+      let offset = 0;
+      for (const item of state.sentence) {
+        const length = item.text.length;
+        if (start >= offset && end <= offset + length) {
+          item.text = item.text.slice(0, start-offset) + replacement + item.text.slice(end-offset);
+          delete item.id;
+          redoStack.length = 0; saveState(); renderSentenceBuilder(); return true;
+        }
+        offset += length + 1;
+      }
+      return false;
+    },
+    voice: () => state.voiceURI,
+    selectVoice: uri => { state.voiceURI = uri; saveState(); applyAccessibility(); },
+    speech: (text, context) => speakText(text, context)
+  };
   bindEvents();
   initAmbientSpotlight();
   renderAll();

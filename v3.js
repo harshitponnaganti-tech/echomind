@@ -1,0 +1,123 @@
+/* EchoMind v3.0 enhancements. All text correction runs locally. */
+(() => {
+  'use strict';
+  const B=window.EchoMindBridge, $=id=>document.getElementById(id);
+  const emotions={instant:'normal',sentence:'normal'};
+  // A future expressive provider can implement apply(utterance, emotion, context).
+  // Web Speech has no portable emotion/prosody API. The default does nothing.
+  const provider={apply(){}};
+  window.EchoMindV3={
+    setSpeechProvider(p){ if(p && typeof p.apply==='function') Object.assign(provider,p); },
+    applySpeech(utter,context){ provider.apply(utter,emotions[context]||'normal',context); },
+    reset(context){emotions[context]='normal'; const s=$('emotion-'+context); if(s) s.value='normal';}
+  };
+  function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+  function emotion(context,anchor){
+    const details=make('details',undefined,'v3-emotion');
+    details.append(make('summary','Speech expression'));
+    const label=make('label','Expression '), select=make('select');select.id='emotion-'+context;
+    for(const [v,t] of [['normal','😐 Normal'],['happy','😊 Happy'],['sad','😢 Sad'],['angry','😠 Angry']]){
+      const o=make('option',t);o.value=v;select.append(o);
+    }
+    select.value='normal';select.onchange=()=>{emotions[context]=select.value;};
+    label.append(select);details.append(label,make('small','Expression is applied only by a compatible speech provider.'));
+    const field=context==='instant'?$('instant-text'):$('custom-text-input');
+    field.addEventListener('input',()=>{if(field.value)details.open=true;else window.EchoMindV3.reset(context);});
+    anchor.before(details);
+  }
+  emotion('instant',$('instant-speak-form')); emotion('sentence',$('sentence-builder-card'));
+  $('instant-speak-form').addEventListener('submit',()=>setTimeout(()=>window.EchoMindV3.reset('instant'),0));
+  $('btn-speak-sentence').addEventListener('click',()=>setTimeout(()=>window.EchoMindV3.reset('sentence'),0));
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&B.sentence())setTimeout(()=>window.EchoMindV3.reset('sentence'),0);});
+  const rejected=new Map();
+  function correction(field,read,accept){
+    const box=make('div',undefined,'v3-correction');box.setAttribute('aria-live','polite');
+    field.after(box);
+    function render(){
+      box.replaceChildren();
+      const text=read(); const suggestions=window.EchoCorrection.suggest(text,B.language(),B.words());
+      const s=suggestions.find(x=>!rejected.has(text+'|'+x.start));
+      if(!s)return;
+      box.append(make('span','Correction: “'+s.original+'” → “'+s.replacement+'”'));
+      const yes=make('button','Accept'), no=make('button','Keep original');
+      yes.type=no.type='button';
+      yes.onclick=()=>{accept(s);rejected.clear();render();};
+      no.onclick=()=>{rejected.set(text+'|'+s.start,true);render();};
+      box.append(yes,no);
+    }
+    return render;
+  }
+  function inputCorrection(id){
+    const field=$(id);const render=correction(field,()=>field.value,s=>{
+      field.setRangeText(s.replacement,s.start,s.end,'end');field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+    });field.addEventListener('input',render);document.addEventListener('echomind:language',render);
+  }
+  inputCorrection('instant-text');inputCorrection('custom-text-input');
+  const sentenceAnchor=make('div',undefined,'v3-sentence-correction');$('sentence-builder-card').after(sentenceAnchor);
+  const sentenceRender=correction(sentenceAnchor,()=>B.sentence(),s=>B.correctSentence(s.start,s.end,s.replacement));
+  document.addEventListener('echomind:sentence',sentenceRender);
+  document.addEventListener('echomind:language',sentenceRender);
+  // Browser metadata does not reliably identify age or gender. Categories are user assignments.
+  const voiceArea=make('section',undefined,'v3-voices');voiceArea.append(make('h3','Voice personalities'),make('small','Assign available device voices to categories. Preview before choosing.'));
+  $('voice-select').closest('.setting-group').after(voiceArea);
+  let assignments={};
+  try {const x=JSON.parse(localStorage.getItem('echomind_voice_categories_v3')||'{}');if(x&&typeof x==='object'&&!Array.isArray(x))assignments=x;}catch{}
+  const cats=['Man','Woman','Boy','Girl'];
+  function voices(){
+    const all=window.speechSynthesis?window.speechSynthesis.getVoices():[];
+    voiceArea.querySelectorAll('details').forEach(e=>e.remove());
+    const groups=[...cats,'Other available voices'];
+    for(const group of groups){
+      const d=make('details'), list=all.filter(v=>(assignments[v.voiceURI]||'Other available voices')===group);
+      d.append(make('summary',group+' ('+list.length+')'));
+      if(!list.length)d.append(make('small','No matching voice assigned on this device.'));
+      for(const v of list){
+        const row=make('div',undefined,'v3-voice-row');row.append(make('span',v.name+' · '+v.lang));
+        const preview=make('button','Preview'), choose=make('button',B.voice()===v.voiceURI?'Selected':'Use voice');
+        preview.type=choose.type='button';
+        preview.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Hello, this is my voice.');u.voice=v;u.lang=v.lang;speechSynthesis.speak(u);};
+        choose.onclick=()=>{B.selectVoice(v.voiceURI);voices();};
+        const assign=make('select');assign.setAttribute('aria-label','Category for '+v.name);
+        for(const cat of ['Other available voices',...cats]){const o=make('option',cat);o.value=cat;assign.append(o);}
+        assign.value=group;assign.onchange=()=>{assignments[v.voiceURI]=assign.value;try{localStorage.setItem('echomind_voice_categories_v3',JSON.stringify(assignments));}catch{} voices();};
+        row.append(preview,choose,assign);d.append(row);
+      }
+      voiceArea.append(d);
+    }
+  }
+  if(window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged',voices);
+  voices();
+  // SOS is independent of correction and speech.
+  const sos=make('button','SOS','v3-sos');sos.type='button';sos.setAttribute('aria-label','SOS — request emergency help');
+  document.querySelector('.topbar-actions').append(sos);
+  const dialog=make('dialog',undefined,'v3-dialog');dialog.setAttribute('aria-labelledby','sos-title');
+  dialog.innerHTML='<h2 id="sos-title">Request emergency help</h2><p>Send an alert to your verified guardians through the configured channels?</p><div id="sos-status" role="status" aria-live="polite"></div><div class="v3-actions"><button id="sos-cancel" type="button">Cancel</button><button id="sos-confirm" type="button">Confirm SOS</button></div><p>If you are in immediate danger, contact local emergency services directly.</p>';
+  document.body.append(dialog);
+  const settings=make('section',undefined,'v3-guardian setting-group');
+  settings.innerHTML='<h3>Guardian / Emergency Contacts</h3><p>Connect to the secure server to manage verified contacts.</p><label>Server access token <input id="guardian-token" type="password" autocomplete="current-password"></label><button id="guardian-login" type="button">Connect</button><div id="guardian-config" hidden><label>Guardian name <input id="guardian-name" maxlength="80"></label><label>Phone with country code <input id="guardian-phone" type="tel" placeholder="+12345678901"></label><label><input id="guardian-consent" type="checkbox"> Guardian has agreed to receive SOS alerts</label><button id="guardian-verify" type="button">Send verification code</button><label>Code <input id="guardian-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-check" type="button">Verify and save contact</button><label>Contact slot <select id="guardian-slot"><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label><label>Emergency message <textarea id="guardian-message" maxlength="500"></textarea></label><fieldset><legend>Preferred channels</legend><label><input type="checkbox" value="sms" checked> SMS</label><label><input type="checkbox" value="whatsapp" checked> WhatsApp</label><label><input type="checkbox" value="call" checked> Phone call</label></fieldset><button id="guardian-save" type="button">Save preferences</button></div><p id="guardian-status" role="status" aria-live="polite"></p>';
+  $('settings-popover').append(settings);
+  const defaultMessage='EchoMind Emergency Alert: The user has activated SOS and may need assistance. Please contact the user and check their safety.';
+  $('guardian-message').value=defaultMessage;
+  async function api(path,body){
+    const r=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
+  }
+  function report(e){$('guardian-status').textContent=e.message||'Secure server unavailable.';}
+  $('guardian-login').onclick=async()=>{try{
+    const r=await api('login',{token:$('guardian-token').value});$('guardian-token').value='';$('guardian-config').hidden=false;
+    if(r.message)$('guardian-message').value=r.message;
+    $('guardian-status').textContent='Connected. Verified contacts: '+(r.contacts||[]).map(x=>x.slot+' '+x.masked).join(', ');
+  }catch(e){report(e);}};
+  function contact(){return {name:$('guardian-name').value,phone:$('guardian-phone').value,slot:$('guardian-slot').value,consent:$('guardian-consent').checked};}
+  $('guardian-verify').onclick=async()=>{try{await api('verify/start',contact());$('guardian-status').textContent='Verification requested. Enter the code provided by the guardian.';}catch(e){report(e);}};
+  $('guardian-check').onclick=async()=>{try{await api('verify/check',{...contact(),code:$('guardian-code').value});$('guardian-code').value='';$('guardian-phone').value='';$('guardian-status').textContent='Guardian verified and saved.';}catch(e){report(e);}};
+  $('guardian-save').onclick=async()=>{try{await api('preferences',{message:$('guardian-message').value,channels:[...settings.querySelectorAll('fieldset input:checked')].map(e=>e.value)});$('guardian-status').textContent='Preferences saved.';}catch(e){report(e);}};
+  sos.onclick=()=>{ $('sos-status').textContent='';$('sos-confirm').disabled=false;dialog.showModal();$('sos-cancel').focus(); };
+  $('sos-cancel').onclick=()=>dialog.close();
+  $('sos-confirm').onclick=async()=>{
+    $('sos-confirm').disabled=true;$('sos-status').textContent='Requesting each channel…';
+    try{const r=await api('sos');showStatus(r);if(r.id)poll(r.id,0);}catch(e){$('sos-status').textContent='Alert not sent. '+e.message+' Contact a trusted person directly.';}
+  };
+  function showStatus(r){const box=$('sos-status');box.replaceChildren();for(const x of r.statuses||[])box.append(make('p',x.channel+' · '+x.contact+': '+x.status));}
+  async function poll(id,n){if(n>=8)return;setTimeout(async()=>{try{const r=await api('status',{id});showStatus(r);if(r.pending)poll(id,n+1);}catch{}},5000);}
+})();
