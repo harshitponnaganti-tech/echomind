@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" data-text-size="normal" data-contrast="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EchoMind v1.5 — Modern Inclusive Communication</title>
+  <meta name="description" content="EchoMind is a modern, colourful, accessible AAC communication app designed for children, teenagers, and adults to build sentences and speak effortlessly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#home" class="brand" id="brand-logo-link" aria-label="EchoMind Home">
+          <span class="brand-mark" id="brand-mark-slot"></span>
+          <span class="brand-name">Echo<span>Mind</span></span>
+        </a>
+
+        <nav class="nav-pills" aria-label="Primary navigation">
+          <button class="nav-pill active" id="nav-home-btn" data-view="home"></button>
+          <button class="nav-pill" id="nav-board-btn" data-view="board"></button>
+          <button class="nav-pill" id="nav-phrases-btn" data-view="phrases"></button>
+        </nav>
+
+        <div class="topbar-actions">
+          <!-- Language Dropdown -->
+          <div class="lang-dropdown-wrap">
+            <button class="icon-pill-btn" id="lang-menu-btn" aria-haspopup="true" aria-expanded="false" aria-label="Change language">
+              <span id="lang-btn-icon"></span>
+              <span class="lang-badge" id="lang-btn-code">EN</span>
+            </button>
+            <div class="popover" id="lang-popover" role="menu">
+              <div class="popover-title" id="lang-popover-title">Choose language</div>
+              <div id="lang-popover-items"></div>
+            </div>
+          </div>
+
+          <!-- Accessibility & Voice Settings Dropdown -->
+          <div class="lang-dropdown-wrap">
+            <button class="icon-pill-btn icon-only-btn" id="settings-menu-btn" aria-haspopup="true" aria-expanded="false" aria-label="Voice and accessibility settings">
+              <span id="settings-btn-icon"></span>
+            </button>
+            <div class="popover popover-wide" id="settings-popover" role="dialog" aria-label="Voice and accessibility settings">
+              <div class="popover-title" id="settings-popover-title" style="padding-left:0;">Voice &amp; accessibility</div>
+
+              <div class="setting-group">
+                <span class="setting-label" id="lbl-text-size">Card &amp; text size</span>
+                <div class="seg-control">
+                  <button class="seg-btn active" id="size-normal-btn" data-size="normal">Standard</button>
+                  <button class="seg-btn" id="size-large-btn" data-size="large">Large</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <span class="setting-label" id="lbl-speech-rate">Speaking pace</span>
+                <div class="seg-control">
+                  <button class="seg-btn" id="rate-slow-btn" data-rate="0.75">Slow</button>
+                  <button class="seg-btn active" id="rate-normal-btn" data-rate="0.96">Normal</button>
+                  <button class="seg-btn" id="rate-fast-btn" data-rate="1.18">Fast</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="toggle-row">
+                  <div>
+                    <span class="toggle-row-text" id="lbl-contrast">High contrast</span>
+                    <span class="toggle-row-desc" id="desc-contrast">Stronger outlines and ink contrast</span>
+                  </div>
+                  <button class="switch" id="toggle-contrast" role="switch" aria-checked="false" aria-label="Toggle high contrast"></button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="toggle-row">
+                  <div>
+                    <span class="toggle-row-text" id="lbl-autospeak">Tap-to-preview sound</span>
+                    <span class="toggle-row-desc" id="desc-autospeak">Speak single words as you add them</span>
+                  </div>
+                  <button class="switch" id="toggle-autospeak" role="switch" aria-checked="true" aria-label="Toggle tap-to-preview sound"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- VIEW 1: HOME -->
+      <section class="view active" id="view-home" aria-label="Home">
+        <div class="container">
+          <div class="home-hero hero-home">
+            <div class="hero-grid">
+              <div class="hero-copy">
+                <div class="hero-eyebrow" id="home-eyebrow">Inclusive communication for everyone</div>
+                <h1 class="hero-title" id="home-title">Your voice, effortlessly clear.</h1>
+                <p class="hero-subtitle" id="home-subtitle">
+                  Tap expressive cards, build natural sentences, and speak out loud in seconds — crafted for children, teenagers, and adults.
+                </p>
+                <div class="hero-cta-row">
+                  <button class="btn-primary-hero" id="cta-start-btn"></button>
+                  <button class="btn-secondary-hero" id="cta-phrases-btn"></button>
+                </div>
+              </div>
+              <div class="hero-visual-frame">
+                <svg class="hero-visual-svg" viewBox="0 0 600 450" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Abstract flowing purple, blue, lavender, coral, orange, and mint green sound waves representing effortless human communication">
+                  <defs>
+                    <linearGradient id="bgGrad" x1="0" y1="0" x2="600" y2="450" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#F5F2FF"/>
+                      <stop offset="50%" stop-color="#EEF5FF"/>
+                      <stop offset="100%" stop-color="#EDFCF6"/>
+                    </linearGradient>
+                    <linearGradient id="wave1" x1="0" y1="220" x2="600" y2="180" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#6C4DF6" stop-opacity="0.85"/>
+                      <stop offset="55%" stop-color="#2E7CF6" stop-opacity="0.78"/>
+                      <stop offset="100%" stop-color="#1CB182" stop-opacity="0.75"/>
+                    </linearGradient>
+                    <linearGradient id="wave2" x1="0" y1="260" x2="600" y2="230" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#8E6AE8" stop-opacity="0.65"/>
+                      <stop offset="50%" stop-color="#F28735" stop-opacity="0.55"/>
+                      <stop offset="100%" stop-color="#EF5F55" stop-opacity="0.55"/>
+                    </linearGradient>
+                    <linearGradient id="wave3" x1="0" y1="310" x2="600" y2="280" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#2E7CF6" stop-opacity="0.4"/>
+                      <stop offset="100%" stop-color="#6C4DF6" stop-opacity="0.45"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="600" height="450" fill="url(#bgGrad)"/>
+                  <circle cx="130" cy="110" r="85" fill="#DDD4FE" opacity="0.45"/>
+                  <circle cx="480" cy="120" r="70" fill="#CFE2FF" opacity="0.5"/>
+                  <circle cx="440" cy="340" r="90" fill="#C4EFE0" opacity="0.45"/>
+                  <path d="M-20 265 C90 155, 200 335, 315 215 C425 100, 505 290, 620 185 L620 460 L-20 460 Z" fill="url(#wave1)"/>
+                  <path d="M-20 305 C110 215, 220 365, 340 265 C455 170, 525 320, 620 240 L620 460 L-20 460 Z" fill="url(#wave2)"/>
+                  <path d="M-20 355 C120 280, 240 400, 370 320 C480 250, 540 360, 620 300 L620 460 L-20 460 Z" fill="url(#wave3)"/>
+                  <!-- Clean UI card accents -->
+                  <rect x="64" y="76" width="144" height="58" rx="18" fill="#FFFFFF" opacity="0.92"/>
+                  <circle cx="96" cy="105" r="14" fill="#F0ECFF"/>
+                  <path d="M90 105l4 4 8-8" stroke="#4F31D0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="122" y="96" width="62" height="8" rx="4" fill="#1D1A2F" opacity="0.75"/>
+                  <rect x="122" y="110" width="40" height="6" rx="3" fill="#767090" opacity="0.45"/>
+
+                  <rect x="380" y="148" width="154" height="58" rx="18" fill="#FFFFFF" opacity="0.92"/>
+                  <circle cx="412" cy="177" r="14" fill="#FFF3E8"/>
+                  <circle cx="412" cy="177" r="5" fill="#F28735"/>
+                  <rect x="438" y="168" width="70" height="8" rx="4" fill="#1D1A2F" opacity="0.75"/>
+                  <rect x="438" y="182" width="46" height="6" rx="3" fill="#767090" opacity="0.45"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Access Categories -->
+          <div class="home-section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" id="home-quick-title">Quick access</h2>
+                <p class="section-subtitle" id="home-quick-sub">Jump straight into the words you need most.</p>
+              </div>
+            </div>
+            <div class="quick-grid" id="home-quick-grid"></div>
+          </div>
+
+          <!-- Favourite Phrases -->
+          <div class="home-section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" id="home-fav-title">Favourite phrases</h2>
+                <p class="section-subtitle" id="home-fav-sub">Tap any phrase to speak it immediately.</p>
+              </div>
+              <button class="section-link" id="home-view-all-phrases"></button>
+            </div>
+            <div class="fav-grid" id="home-fav-grid"></div>
+          </div>
+
+          <!-- Inline Language Selection -->
+          <div class="home-section">
+            <div class="lang-strip">
+              <div class="lang-strip-info">
+                <span class="lang-strip-icon" id="home-lang-icon"></span>
+                <div>
+                  <div class="lang-strip-title" id="home-lang-title">Speaking &amp; display language</div>
+                  <div class="lang-strip-sub" id="home-lang-sub">Every card, phrase, and voice updates instantly.</div>
+                </div>
+              </div>
+              <div class="lang-chips" id="home-lang-chips"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: COMMUNICATION BOARD -->
+      <section class="view" id="view-board" aria-label="Communication Board">
+        <div class="board-top-sticky">
+          <div class="container">
+            <div class="sentence-builder" id="sentence-builder-card">
+              <div class="sentence-row">
+                <div class="chips-tray" id="sentence-chips-tray" role="region" aria-live="polite" aria-label="Built sentence"></div>
+                <button class="btn-speak" id="btn-speak-sentence" disabled>
+                  <span id="speak-btn-icon-slot"></span>
+                  <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span id="speak-btn-label">Speak</span>
+                </button>
+              </div>
+
+              <div class="builder-toolbar">
+                <form class="custom-text-form" id="custom-text-form" autocomplete="off">
+                  <input
+                    type="text"
+                    class="custom-text-input"
+                    id="custom-text-input"
+                    placeholder="Type a custom word or phrase…"
+                    aria-label="Type custom text to add to sentence"
+                  />
+                  <button type="submit" class="toolbar-btn add-btn" id="btn-add-custom"></button>
+                </form>
+
+                <div class="toolbar-actions-right">
+                  <button class="toolbar-btn" id="btn-undo-word" disabled></button>
+                  <button class="toolbar-btn fav-btn" id="btn-save-sentence" disabled></button>
+                  <button class="toolbar-btn clear-btn" id="btn-clear-sentence" disabled></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="container">
+          <div class="board-controls">
+            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Word categories"></div>
+            <div class="search-wrap">
+              <span id="search-icon-slot"></span>
+              <input
+                type="search"
+                class="search-input"
+                id="board-search-input"
+                placeholder="Search words…"
+                aria-label="Search communication cards"
+              />
+            </div>
+          </div>
+
+          <div id="board-groups-container"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PHRASES & QUICK TALK -->
+      <section class="view" id="view-phrases" aria-label="Favourite and Quick Phrases">
+        <div class="container">
+          <div class="phrases-header">
+            <div>
+              <h1 class="page-heading" id="phrases-heading">Phrases &amp; Quick Talk</h1>
+              <p class="page-subheading" id="phrases-subheading">Tap to speak aloud immediately, or load into the sentence builder to customise.</p>
+            </div>
+            <button class="btn-primary-hero" style="padding: 12px 22px; font-size: 0.95rem;" id="btn-open-add-phrase"></button>
+          </div>
+
+          <div class="phrase-group" id="recent-history-section" style="display:none;">
+            <div class="section-header" style="margin-bottom: 12px;">
+              <h2 class="section-title" id="recent-heading">Recently spoken</h2>
+            </div>
+            <div class="history-list" id="recent-history-list"></div>
+          </div>
+
+          <div class="phrase-group">
+            <div class="section-header" style="margin-bottom: 14px;">
+              <h2 class="section-title" id="phrases-fav-section-title">Favourite phrases</h2>
+            </div>
+            <div class="phrases-grid" id="phrases-fav-list"></div>
+          </div>
+
+          <div class="phrase-group">
+            <div class="section-header" style="margin-bottom: 14px;">
+              <h2 class="section-title" id="phrases-all-section-title">Quick talk</h2>
+            </div>
+            <div class="phrases-grid" id="phrases-other-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="container">
+        <span id="footer-text">EchoMind — Calm, colourful assistive communication built for every voice.</span>
+        <span class="version-badge">v1.5</span>
+      </div>
+    </footer>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="mobile-nav-btn active" id="mnav-home-btn" data-view="home"></button>
+      <button class="mobile-nav-btn" id="mnav-board-btn" data-view="board"></button>
+      <button class="mobile-nav-btn" id="mnav-phrases-btn" data-view="phrases"></button>
+    </nav>
+  </div>
+
+  <!-- Modal: Add Custom Phrase -->
+  <div class="modal-backdrop" id="modal-add-phrase" role="dialog" aria-modal="true" aria-labelledby="modal-phrase-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-phrase-title">Add a favourite phrase</h3>
+        <button class="mini-action-btn" id="modal-phrase-close" aria-label="Close"></button>
+      </div>
+      <form id="form-add-phrase">
+        <div class="form-field">
+          <label class="form-label" for="input-new-phrase" id="lbl-new-phrase">Phrase text</label>
+          <input type="text" class="form-input" id="input-new-phrase" required maxlength="140" placeholder="e.g. I am ready to go now." />
+        </div>
+        <div class="form-field">
+          <span class="form-label" id="lbl-new-phrase-cat">Category</span>
+          <div class="cat-picker" id="phrase-cat-picker"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-ghost" id="btn-cancel-phrase">Cancel</button>
+          <button type="submit" class="btn-modal-primary" id="btn-submit-phrase">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Custom Word Card -->
+  <div class="modal-backdrop" id="modal-add-word" role="dialog" aria-modal="true" aria-labelledby="modal-word-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-word-title">Add a custom word card</h3>
+        <button class="mini-action-btn" id="modal-word-close" aria-label="Close"></button>
+      </div>
+      <form id="form-add-word">
+        <div class="form-field">
+          <label class="form-label" for="input-new-word" id="lbl-new-word">Word label</label>
+          <input type="text" class="form-input" id="input-new-word" required maxlength="28" placeholder="e.g. Coffee, Park, Phone" />
+        </div>
+        <div class="form-field">
+          <span class="form-label" id="lbl-new-word-cat">Category</span>
+          <div class="cat-picker" id="word-cat-picker"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-modal-ghost" id="btn-cancel-word">Cancel</button>
+          <button type="submit" class="btn-modal-primary" id="btn-submit-word">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toast">
+      <span class="toast-dot"></span>
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
