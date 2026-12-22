@@ -303,6 +303,7 @@
       <section class="view" id="view-board" aria-label="Communication Board">
         <div class="board-top-sticky">
           <div class="container">
+            <form class="instant-speak" id="instant-speak-form"><label for="instant-text">Instant Speak</label><input id="instant-text" maxlength="500" placeholder="Type a message to speak now" required><button type="submit">Speak now</button></form>
             <div class="sentence-builder" id="sentence-builder-card">
               <div class="sentence-row">
                 <div class="chips-tray" id="sentence-chips-tray" role="region" aria-live="polite" aria-label="Built sentence"></div>
@@ -334,6 +335,7 @@
                 <div class="toolbar-actions-right">
                   <span class="shortcut-pill" id="shortcut-hint">Ctrl+Enter</span>
                   <button class="toolbar-btn" id="btn-undo-word" disabled></button>
+                  <button type="button" class="redo-control" id="btn-redo-sentence" disabled>Redo</button>
                   <button class="toolbar-btn" id="btn-copy-sentence" disabled></button>
                   <button class="toolbar-btn fav-btn" id="btn-save-sentence" disabled></button>
                   <button class="toolbar-btn clear-btn" id="btn-clear-sentence" disabled></button>
