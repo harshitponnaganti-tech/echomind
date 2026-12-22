@@ -6,14 +6,14 @@
   // A future expressive provider can implement apply(utterance, emotion, context).
   // Rate and pitch are approximations. Actual emotional delivery depends on the voice.
   const provider={apply(utter,emotion){
-    const settings={happy:[1.12,1.18],sad:[0.78,0.88],angry:[1.08,0.85],normal:[1,1]};
+    const settings={happy:[1.28,1.35],sad:[0.65,0.75],angry:[1.18,0.72],normal:[1,1]};
     const [rate,pitch]=settings[emotion]||settings.normal;
     utter.rate=Math.min(1.5,Math.max(0.5,utter.rate*rate));
     utter.pitch=Math.min(1.5,Math.max(0.5,utter.pitch*pitch));
   }};
   window.EchoMindV3={
     setSpeechProvider(p){ if(p && typeof p.apply==='function') Object.assign(provider,p); },
-    applySpeech(utter,context){ provider.apply(utter,emotions[context]||'normal',context); },
+    applySpeech(utter,context,override){ const choice=override||emotions[context]; if(choice)provider.apply(utter,choice,context); },
     reset(context){emotions[context]=null; const s=$('emotion-'+context); if(s) s.value='';},
     ensureExpression(context,done){
       if(emotions[context])return true;
@@ -23,7 +23,7 @@
       for(const [v,t] of [['happy','Happy'],['sad','Sad'],['angry','Angry'],['normal','Normal']]){const o=make('option',t);o.value=v;select.append(o);}
       label.append(select);const speak=make('button','Speak'),cancel=make('button','Cancel');speak.type=cancel.type='button';speak.disabled=true;
       select.onchange=()=>{speak.disabled=!select.value;};
-      cancel.onclick=()=>dialog.close();speak.onclick=()=>{if(!select.value)return;emotions[context]=select.value;const field=$('emotion-'+context);if(field)field.value=select.value;dialog.close();done();};
+      cancel.onclick=()=>dialog.close();speak.onclick=()=>{if(!select.value)return;emotions[context]=select.value;const field=$('emotion-'+context);if(field){field.value=select.value;field.dispatchEvent(new Event('change'));}dialog.close();done();};
       dialog.append(label,speak,cancel);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();select.focus();return false;
     }
   };
@@ -38,7 +38,14 @@
     }
     select.value='';select.onchange=()=>{emotions[context]=select.value||null;};
     const hint=make('small','Expression adjusts pace and pitch. Results depend on the device voice.');
-    label.append(select);details.append(label,hint);
+    const preview=make('button','Preview expression');preview.type='button';preview.disabled=true;
+    select.onchange=()=>{emotions[context]=select.value||null;preview.disabled=!select.value;};
+    preview.onclick=()=>{
+      if(!emotions[context])return;
+      const sample={en:'Please help me.',es:'Por favor, ayúdame.',fr:'Aidez-moi, s’il vous plaît.',hi:'कृपया मेरी मदद करें।',te:'దయచేసి నాకు సహాయం చేయండి।'}[B.language()]||'Please help me.';
+      B.previewExpression(sample,emotions[context]);
+    };
+    label.append(select);details.append(label,preview,hint);
     function localize(){
       const te=B.language()==='te';
       summary.textContent=te?'మాటల భావం':'Speech expression';
