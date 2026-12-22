@@ -159,7 +159,7 @@
     updateSpeakVisuals();
   }
 
-  function speakText(text, phraseId = null, recordStat = true) {
+  function speakText(text, phraseId = null, recordStat = true, expressionOverride = null) {
     const clean = (text || '').trim();
     if (!clean) return;
     if (recordStat && window.EchoMindV3) {
@@ -202,7 +202,7 @@
       updateSpeakVisuals();
     };
 
-    if (window.EchoMindV3) window.EchoMindV3.applySpeech(utter, phraseId === 'instant' ? 'instant' : 'sentence');
+    if (window.EchoMindV3) window.EchoMindV3.applySpeech(utter, phraseId === 'instant' ? 'instant' : 'sentence', expressionOverride);
     speakingUtterance = utter;
     if (recordStat) {
       recordHistory(clean);
@@ -1600,6 +1600,7 @@
     },
     voice: () => state.voiceURI,
     selectVoice: uri => { state.voiceURI = uri; saveState(); applyAccessibility(); },
+    previewExpression: (text, emotion) => speakText(text, 'expression-preview', false, emotion),
     speech: (text, context) => speakText(text, context)
   };
   bindEvents();
