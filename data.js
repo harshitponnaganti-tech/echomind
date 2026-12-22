@@ -405,5 +405,39 @@ const EchoData = (() => {
     default: ['please', 'thanks', 'yes', 'no', 'more', 'help']
   };
 
-  return { LANGUAGES, CATEGORIES, UI_STRINGS, CARDS, DEFAULT_PHRASES, STARTERS, NEXT_SUGGESTIONS };
+  const QUICK_PHRASES = {
+  "en": [
+    "I want to eat.",
+    "I need help.",
+    "Please give me water.",
+    "I want to go home.",
+    "I am feeling happy.",
+    "I don't understand."
+  ],
+  "es": [
+    "Quiero comer.",
+    "Necesito ayuda.",
+    "Por favor, dame agua.",
+    "Quiero ir a casa.",
+    "Me siento feliz.",
+    "No entiendo."
+  ],
+  "fr": [
+    "Je veux manger.",
+    "J’ai besoin d’aide.",
+    "De l’eau, s’il vous plaît.",
+    "Je veux rentrer chez moi.",
+    "Je suis heureux.",
+    "Je ne comprends pas."
+  ],
+  "hi": [
+    "मैं खाना चाहता हूँ।",
+    "मुझे मदद चाहिए।",
+    "कृपया मुझे पानी दें।",
+    "मैं घर जाना चाहता हूँ।",
+    "मैं खुश हूँ।",
+    "मुझे समझ नहीं आया।"
+  ]
+};
+  return { LANGUAGES, CATEGORIES, UI_STRINGS, CARDS, DEFAULT_PHRASES, STARTERS, NEXT_SUGGESTIONS, QUICK_PHRASES };
 })();
