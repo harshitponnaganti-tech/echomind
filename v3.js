@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const B=window.EchoMindBridge, $=id=>document.getElementById(id);
-  const emotions={instant:'happy',sentence:'happy'};
+  const emotions={instant:null,sentence:null};
   // A future expressive provider can implement apply(utterance, emotion, context).
   // Rate and pitch are approximations. Actual emotional delivery depends on the voice.
   const provider={apply(utter,emotion){
@@ -14,17 +14,29 @@
   window.EchoMindV3={
     setSpeechProvider(p){ if(p && typeof p.apply==='function') Object.assign(provider,p); },
     applySpeech(utter,context){ provider.apply(utter,emotions[context]||'normal',context); },
-    reset(context){emotions[context]='happy'; const s=$('emotion-'+context); if(s) s.value='happy';}
+    reset(context){emotions[context]=null; const s=$('emotion-'+context); if(s) s.value='';},
+    ensureExpression(context,done){
+      if(emotions[context])return true;
+      const dialog=make('dialog',undefined,'v3-dialog');
+      const label=make('label','Choose speech expression '), select=make('select');
+      const placeholder=make('option','Choose an expression');placeholder.value='';placeholder.disabled=true;placeholder.selected=true;select.append(placeholder);
+      for(const [v,t] of [['happy','Happy'],['sad','Sad'],['angry','Angry'],['normal','Normal']]){const o=make('option',t);o.value=v;select.append(o);}
+      label.append(select);const speak=make('button','Speak'),cancel=make('button','Cancel');speak.type=cancel.type='button';speak.disabled=true;
+      select.onchange=()=>{speak.disabled=!select.value;};
+      cancel.onclick=()=>dialog.close();speak.onclick=()=>{if(!select.value)return;emotions[context]=select.value;const field=$('emotion-'+context);if(field)field.value=select.value;dialog.close();done();};
+      dialog.append(label,speak,cancel);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();select.focus();return false;
+    }
   };
   function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
   function emotion(context,anchor){
     const details=make('details',undefined,'v3-emotion');
     const summary=make('summary','Speech expression');details.append(summary);
     const label=make('label','Expression '), select=make('select');select.id='emotion-'+context;
+    const placeholder=make('option','Choose an expression');placeholder.value='';placeholder.disabled=true;select.append(placeholder);
     for(const [v,t] of [['normal','😐 Normal'],['happy','😊 Happy'],['sad','😢 Sad'],['angry','😠 Angry']]){
       const o=make('option',t);o.value=v;select.append(o);
     }
-    select.value='happy';select.onchange=()=>{emotions[context]=select.value;};
+    select.value='';select.onchange=()=>{emotions[context]=select.value||null;};
     const hint=make('small','Expression adjusts pace and pitch. Results depend on the device voice.');
     label.append(select);details.append(label,hint);
     function localize(){
@@ -32,18 +44,16 @@
       summary.textContent=te?'మాటల భావం':'Speech expression';
       label.firstChild.textContent=te?'భావం ':'Expression ';
       const names=te?['😐 సాధారణం','😊 సంతోషం','😢 బాధ','😠 కోపం']:['😐 Normal','😊 Happy','😢 Sad','😠 Angry'];
-      [...select.options].forEach((o,i)=>o.textContent=names[i]);
+      placeholder.textContent=te?'భావాన్ని ఎంచుకోండి':'Choose an expression';
+      [...select.options].slice(1).forEach((o,i)=>o.textContent=names[i]);
       hint.textContent=te?'వేగం, స్వరం మారుతాయి. ఫలితం పరికరంలోని వాయిస్‌పై ఆధారపడి ఉంటుంది.':'Expression adjusts pace and pitch. Results depend on the device voice.';
     }
     document.addEventListener('echomind:language',localize);localize();
     const field=context==='instant'?$('instant-text'):$('custom-text-input');
-    field.addEventListener('input',()=>{if(field.value)details.open=true;else window.EchoMindV3.reset(context);});
+    field.addEventListener('input',()=>{if(field.value)details.open=true;});
     anchor.before(details);
   }
   emotion('instant',$('instant-speak-form')); emotion('sentence',$('sentence-builder-card'));
-  $('instant-speak-form').addEventListener('submit',()=>setTimeout(()=>window.EchoMindV3.reset('instant'),0));
-  $('btn-speak-sentence').addEventListener('click',()=>setTimeout(()=>window.EchoMindV3.reset('sentence'),0));
-  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&B.sentence())setTimeout(()=>window.EchoMindV3.reset('sentence'),0);});
   const rejected=new Map();
   function correction(field,read,accept){
     const box=make('div',undefined,'v3-correction');box.setAttribute('aria-live','polite');
