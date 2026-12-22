@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const B=window.EchoMindBridge, $=id=>document.getElementById(id);
-  const emotions={instant:'normal',sentence:'normal'};
+  const emotions={instant:'happy',sentence:'happy'};
   // A future expressive provider can implement apply(utterance, emotion, context).
   // Rate and pitch are approximations. Actual emotional delivery depends on the voice.
   const provider={apply(utter,emotion){
@@ -14,7 +14,7 @@
   window.EchoMindV3={
     setSpeechProvider(p){ if(p && typeof p.apply==='function') Object.assign(provider,p); },
     applySpeech(utter,context){ provider.apply(utter,emotions[context]||'normal',context); },
-    reset(context){emotions[context]='normal'; const s=$('emotion-'+context); if(s) s.value='normal';}
+    reset(context){emotions[context]='happy'; const s=$('emotion-'+context); if(s) s.value='happy';}
   };
   function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
   function emotion(context,anchor){
@@ -24,7 +24,7 @@
     for(const [v,t] of [['normal','😐 Normal'],['happy','😊 Happy'],['sad','😢 Sad'],['angry','😠 Angry']]){
       const o=make('option',t);o.value=v;select.append(o);
     }
-    select.value='normal';select.onchange=()=>{emotions[context]=select.value;};
+    select.value='happy';select.onchange=()=>{emotions[context]=select.value;};
     const hint=make('small','Expression adjusts pace and pitch. Results depend on the device voice.');
     label.append(select);details.append(label,hint);
     function localize(){
