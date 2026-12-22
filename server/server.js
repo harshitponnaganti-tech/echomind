@@ -6,12 +6,12 @@ const ROOT=path.resolve(__dirname,'..'), PORT=Number(process.env.PORT||4173);
 const ORIGIN=process.env.PUBLIC_ORIGIN||'http://localhost:'+PORT;
 const secure=ORIGIN.startsWith('https://');
 if(!secure && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(ORIGIN)) throw Error('HTTPS required outside localhost');
-const token=process.env.ECHOMIND_ACCESS_TOKEN||'';
+const loginPhone=process.env.ECHOMIND_LOGIN_PHONE||'';
 const key=Buffer.from(process.env.ECHOMIND_VAULT_KEY||'','base64');
-if(token.length<24 || key.length!==32) throw Error('Set ECHOMIND_ACCESS_TOKEN (24+ characters) and ECHOMIND_VAULT_KEY (32 random bytes, base64).');
+if(!/^\+[1-9]\d{7,14}$/.test(loginPhone) || key.length!==32) throw Error('Set ECHOMIND_LOGIN_PHONE (E.164) and ECHOMIND_VAULT_KEY (32 random bytes, base64).');
 const vault=process.env.ECHOMIND_VAULT_PATH||path.join(os.homedir(),'.echomind-private','vault.bin');
 const DEFAULT='EchoMind Emergency Alert: The user has activated SOS and may need assistance. Please contact the user and check their safety.';
-const sessions=new Map(), alerts=new Map(), pending=new Map(), limits=new Map();
+const sessions=new Map(), alerts=new Map(), pending=new Map(), limits=new Map(), loginChallenges=new Map();
 const random=()=>crypto.randomBytes(32).toString('hex');
 const equal=(a,b)=>crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(),crypto.createHash('sha256').update(String(b)).digest());
 let data={contacts:{},message:DEFAULT,channels:['sms','whatsapp','call']};
@@ -112,9 +112,29 @@ function session(req){const id=(req.headers.cookie||'').split('; ').find(x=>x.st
 async function api(req,res,url){
   if(req.method!=='POST'||req.headers.origin!==ORIGIN||!req.headers['content-type']?.startsWith('application/json'))return json(res,403,{error:'Same-origin JSON required'});
   const b=await body(req), route=url.pathname.slice(5);
-  if(route==='login'){
-    if(limited('login:'+req.socket.remoteAddress,10,600000))return json(res,429,{error:'Try again later'});
-    if(!equal(b.token||'',token))return json(res,401,{error:'Invalid access token'});
+  if(route==='login/start'){
+    const ip=req.socket.remoteAddress;
+    if(limited('otp-start:'+ip,5,600000)||limited('otp-global',10,3600000))
+      return json(res,429,{error:'Too many code requests. Try again later.'});
+    if(!validPhone(b.phone))return json(res,400,{error:'Use an international number beginning with + and country code.'});
+    for(const [k,v] of loginChallenges)if(v.expires<Date.now())loginChallenges.delete(k);
+    if(loginChallenges.size>=1000)return json(res,429,{error:'Try again later.'});
+    const authorized=equal(b.phone,loginPhone);
+    if(authorized)await verify(loginPhone);
+    const challenge=random();
+    loginChallenges.set(challenge,{authorized,ip,expires:Date.now()+300000,attempts:0});
+    return json(res,200,{challenge});
+  }
+  if(route==='login/check'){
+    const ip=req.socket.remoteAddress, c=loginChallenges.get(b.challenge);
+    if(limited('otp-check:'+ip,20,600000))return json(res,429,{error:'Try again later.'});
+    if(!c||c.ip!==ip||c.expires<Date.now()||c.attempts>=5||!/^\d{4,10}$/.test(b.code||''))
+      return json(res,401,{error:'Invalid or expired code. Request a new code.'});
+    c.attempts++;
+    if(!c.authorized)return json(res,401,{error:'Invalid or expired code.'});
+    const result=await verify(loginPhone,b.code);
+    if(result.status!=='approved')return json(res,401,{error:'Invalid or expired code.'});
+    loginChallenges.delete(b.challenge);
     const id=random();sessions.set(id,Date.now()+3600000);
     res.setHeader('Set-Cookie','echomind_session='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600'+(secure?'; Secure':''));
     return json(res,200,summary());
