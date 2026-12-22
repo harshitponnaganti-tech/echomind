@@ -2977,3 +2977,12 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, select
 html[data-contrast="high"] body { background:#fff; }
 html[data-contrast="high"] body::before, html[data-contrast="high"] body::after { display:none; }
 @media (prefers-reduced-motion:reduce) { body::before, body::after { animation:none; } }
+
+#phrase-favourites-only[aria-pressed="true"] { background:#6841a5; color:#fff; }
+#phrase-favourites-only { white-space:nowrap; }
+@media (max-width:720px) {
+  .instant-speak { padding:12px; gap:8px; }
+  .instant-speak label { flex-basis:100%; }
+  .instant-speak input { min-height:48px; }
+  .board-controls #phrase-favourites-only { min-height:48px; }
+}
