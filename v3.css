@@ -20,3 +20,7 @@
 .v3-emotion :focus-visible,.v3-guardian :focus-visible,.v3-dialog :focus-visible,.v3-voices :focus-visible,.v3-sos:focus-visible,.v3-correction :focus-visible { outline:3px solid #51259d; outline-offset:3px; }
 .v3-guardian { border-top:1px solid #b79bcb; padding-top:12px; }
 @media(max-width:720px){ .v3-sos{padding:6px 10px} .v3-correction button,.v3-dialog button,.v3-emotion summary{min-height:48px} }
+
+.v3-offline { margin:12px 0; padding:10px; border:1px solid #b79bcb; border-radius:12px; }
+.v3-offline-link { display:inline-flex; align-items:center; min-height:44px; padding:8px 12px; margin:4px; border-radius:10px; color:#35204f; background:#e9d6ff; font-weight:700; text-decoration:underline; }
+.v3-offline-link:focus-visible { outline:3px solid #51259d; outline-offset:2px; }
