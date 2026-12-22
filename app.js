@@ -178,7 +178,7 @@
     utter.pitch = state.pitch;
 
     const voices = window.speechSynthesis.getVoices();
-    const picked = state.voiceURI ? voices.find(v => v.voiceURI === state.voiceURI) : null;
+    const picked = state.voiceURI ? voices.find(v => v.voiceURI === state.voiceURI && v.lang.toLowerCase().startsWith(state.lang.toLowerCase())) : null;
     const targetLocale = langObj.speechLang.toLowerCase();
     const targetPrefix = state.lang.toLowerCase();
     const match = picked
@@ -490,10 +490,11 @@
       en: ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'],
       es: ['Hablar al instante', 'Escribe un mensaje para hablar ahora', 'Hablar ahora', 'Rehacer'],
       fr: ['Parler immédiatement', 'Saisissez un message à prononcer', 'Parler', 'Rétablir'],
-      hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें']
+      hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें'],
+      te: ['వెంటనే వినిపించు', 'వినిపించడానికి సందేశం రాయండి', 'ఇప్పుడు వినిపించు', 'మళ్లీ చేయి']
     }[state.lang] || ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'];
-    $('phrase-favourites-only').textContent = ({ en: 'Favourites only', es: 'Solo favoritos', fr: 'Favoris uniquement', hi: 'केवल पसंदीदा' })[state.lang] || 'Favourites only';
-    const labels = { en: 'Text suggestions', es: 'Sugerencias de texto', fr: 'Suggestions de texte', hi: 'पाठ के सुझाव' };
+    $('phrase-favourites-only').textContent = ({ en: 'Favourites only', es: 'Solo favoritos', fr: 'Favoris uniquement', hi: 'केवल पसंदीदा', te: 'ఇష్టమైనవి మాత్రమే' })[state.lang] || 'Favourites only';
+    const labels = { en: 'Text suggestions', es: 'Sugerencias de texto', fr: 'Suggestions de texte', hi: 'पाठ के सुझाव', te: 'పాఠ్య సూచనలు' };
     $('instant-suggestions-label').textContent = labels[state.lang] || labels.en;
     $('instant-suggestions').setAttribute('aria-label', labels[state.lang] || labels.en);
     $('instant-label').textContent = instantCopy[0];
@@ -643,7 +644,7 @@
 
     const allCards = getAllCards();
     if (!state.sentence.length) {
-      const labels = { en: 'Frequently used phrases', es: 'Frases frecuentes', fr: 'Phrases fréquentes', hi: 'अक्सर उपयोग किए जाने वाले वाक्य' };
+      const labels = { en: 'Frequently used phrases', es: 'Frases frecuentes', fr: 'Phrases fréquentes', hi: 'अक्सर उपयोग किए जाने वाले वाक्य', te: 'తరచుగా వాడే వాక్యాలు' };
       lbl.innerHTML = `${EchoIcons.ui('sparkle')}<span>${labels[state.lang] || labels.en}</span>`;
       chips.innerHTML = rankedPhrases().slice(0, 6).map(s => {
         const meta = catMeta(s.cat);
