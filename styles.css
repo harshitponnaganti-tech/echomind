@@ -3037,3 +3037,46 @@ html[data-density="spacious"] .comm-card-symbol { height: 116px; width: 122px; }
 .comm-card-symbol:has(.water-drop) .card-illustration { filter:sepia(.24) saturate(1.5) hue-rotate(155deg); }
 .board-top-sticky.is-compact:not(.is-expanded) .instant-speak:focus-within { display:flex; }
 .board-top-sticky.is-compact.is-expanded { max-height:calc(100dvh - 80px); overflow-y:auto; }
+
+/* The builder scrolls with the page. Only the compact filters stay pinned. */
+body { overflow-x: clip; }
+.board-controls-flow { position:relative; padding:18px 0 14px; }
+.board-controls-flow .sentence-builder { position:static; }
+.board-filter-sticky {
+  position:sticky; top:74px; z-index:25;
+  background:linear-gradient(180deg,#ffe1a7,#ffd399);
+  border-bottom:1px solid rgba(119,75,48,.2);
+}
+.board-filter-sticky .board-controls {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(160px,260px) auto;
+  gap:10px; align-items:center; margin:0; padding:7px 0;
+}
+.board-filter-sticky .category-tabs { min-width:0; overflow-x:auto; flex:none; }
+.board-filter-sticky .search-wrap { width:100%; min-width:0; }
+.board-filter-sticky .search-input { min-height:44px; }
+.board-return {
+  min-height:44px; padding:8px 14px; border-radius:12px;
+  background:#e9d6ff; color:#35204f; font-weight:700; white-space:nowrap;
+}
+.board-return:focus-visible { outline:3px solid #51259d; outline-offset:2px; }
+.board-controls-flow { scroll-margin-top:84px; }
+@media (max-width:720px) {
+  .board-controls-flow { padding:10px 0; scroll-margin-top:74px; }
+  .board-filter-sticky { top:64px; }
+  .board-filter-sticky .board-controls {
+    grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:5px 0;
+  }
+  .board-filter-sticky .search-wrap { grid-column:1; grid-row:1; }
+  .board-filter-sticky .category-tabs { grid-column:1 / -1; grid-row:2; }
+  .board-return { grid-column:2; grid-row:1; min-height:48px; padding:8px 10px; }
+  .board-filter-sticky .search-input, .board-controls-flow input { font-size:16px; min-height:48px; }
+  .board-filter-sticky .cat-tab { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .board-controls-flow, .board-filter-sticky { scroll-behavior:auto; }
+}
+
+.v3-emotion button { min-height:44px; margin:6px 0; padding:8px 12px; border-radius:10px; background:#e9d6ff; color:#35204f; }
+@media (max-width:720px) {
+  .v3-emotion button, .v3-emotion select, .board-return { min-height:48px; }
+}
