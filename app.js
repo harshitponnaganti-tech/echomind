@@ -40,6 +40,8 @@
   let resetArmed = false;
   let resetTimer = null;
   let lastDeletedWord = null;
+  const redoStack = [];
+  let favouritesOnly = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -210,6 +212,7 @@
   }
 
   function recordWordUsage(cardId, prevCardId) {
+    redoStack.length = 0;
     if (!cardId) return;
     state.wordFreq[cardId] = (state.wordFreq[cardId] || 0) + 1;
     if (prevCardId && prevCardId !== cardId) {
@@ -382,6 +385,17 @@
     $('home-lang-title').textContent = t('homeLangTitle');
     $('home-lang-sub').textContent = t('homeLangSub');
 
+    const instantCopy = {
+      en: ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'],
+      es: ['Hablar al instante', 'Escribe un mensaje para hablar ahora', 'Hablar ahora', 'Rehacer'],
+      fr: ['Parler immédiatement', 'Saisissez un message à prononcer', 'Parler', 'Rétablir'],
+      hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें']
+    }[state.lang] || ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'];
+    $('phrase-favourites-only').textContent = ({ en: 'Favourites only', es: 'Solo favoritos', fr: 'Favoris uniquement', hi: 'केवल पसंदीदा' })[state.lang] || 'Favourites only';
+    $('instant-label').textContent = instantCopy[0];
+    $('instant-text').placeholder = instantCopy[1];
+    $('instant-submit').textContent = instantCopy[2];
+    $('btn-redo-sentence').textContent = instantCopy[3];
     $('custom-text-input').placeholder = t('customInputPlaceholder');
     $('board-search-input').placeholder = t('searchPlaceholder');
     $('phrases-search-input').placeholder = t('phrasesSearchPlaceholder');
@@ -485,6 +499,7 @@
     $('home-quick-grid').querySelectorAll('.quick-card').forEach(card => {
       card.addEventListener('click', () => {
         state.activeCategory = card.dataset.cat;
+        state.searchQuery = '';
         setView('board');
       });
     });
@@ -560,6 +575,7 @@
         const cardId = btn.dataset.suggestId || null;
         const text = btn.dataset.suggestText;
         const cat = btn.dataset.suggestCat || 'core';
+        redoStack.length = 0;
         state.sentence.push({ text, cat, id: cardId });
         if (cardId) recordWordUsage(cardId, prev && prev.id);
         saveState();
@@ -599,7 +615,7 @@
       tray.querySelectorAll('.word-chip-remove').forEach(btn => {
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.removeIdx);
-          state.sentence.splice(i, 1);
+          redoStack.push({ index: i, item: state.sentence.splice(i, 1)[0] });
           saveState();
           renderSentenceBuilder();
         });
@@ -609,6 +625,7 @@
     const hasWords = state.sentence.length > 0;
     $('btn-speak-sentence').disabled = !hasWords;
     $('btn-undo-word').disabled = !hasWords;
+    $('btn-redo-sentence').disabled = !redoStack.length;
     $('btn-copy-sentence').disabled = !hasWords;
     $('btn-save-sentence').disabled = !hasWords;
     $('btn-clear-sentence').disabled = !hasWords;
@@ -855,7 +872,8 @@
     };
 
     const favs = state.phrases.filter(p => p.fav && matches(p));
-    const others = state.phrases.filter(p => !p.fav && matches(p));
+    const others = favouritesOnly ? [] : state.phrases.filter(p => !p.fav && matches(p));
+    $('phrase-favourites-only').setAttribute('aria-pressed', String(favouritesOnly));
 
     $('phrases-fav-list').innerHTML = favs.length
       ? favs.map(renderPhraseCardHtml).join('')
@@ -957,6 +975,7 @@
         const p = state.phrases.find(item => item.id === btn.dataset.loadPhrase);
         if (!p) return;
         const text = p.texts[state.lang] || p.texts.en;
+        redoStack.length = 0;
         state.sentence = [{ text, cat: p.cat }];
         saveState();
         setView('board');
@@ -1193,6 +1212,10 @@
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) {
+        const search = state.view === 'board' ? $('board-search-input') : state.view === 'phrases' ? $('phrases-search-input') : null;
+        if (search) { e.preventDefault(); search.focus(); }
+      }
       if (e.key === 'Escape') {
         closeAllPopovers();
         closeAllModals();
@@ -1264,8 +1287,23 @@
       const sentenceText = state.sentence.map(s => s.text).join(' ').trim();
       speakText(sentenceText, null);
     });
+    $('instant-speak-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('instant-text');
+      if (input.value.trim()) speakText(input.value, 'instant');
+    });
+    $('btn-redo-sentence').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      const entry = redoStack.pop();
+      state.sentence.splice(entry.index, 0, entry.item);
+      saveState();
+      renderSentenceBuilder();
+    });
     $('btn-undo-word').addEventListener('click', () => {
-      state.sentence.pop();
+      if (state.sentence.length) {
+        const index = state.sentence.length - 1;
+        redoStack.push({ index, item: state.sentence.pop() });
+      }
       saveState();
       renderSentenceBuilder();
     });
@@ -1273,6 +1311,7 @@
       copyToClipboard(state.sentence.map(s => s.text).join(' ').trim());
     });
     $('btn-clear-sentence').addEventListener('click', () => {
+      redoStack.length = 0;
       state.sentence = [];
       saveState();
       renderSentenceBuilder();
@@ -1292,6 +1331,7 @@
       e.preventDefault();
       const val = $('custom-text-input').value.trim();
       if (!val) return;
+      redoStack.length = 0;
       state.sentence.push({ text: val, cat: 'core' });
       $('custom-text-input').value = '';
       saveState();
@@ -1317,6 +1357,10 @@
       renderPhrasesView();
     });
 
+    $('phrase-favourites-only').addEventListener('click', () => {
+      favouritesOnly = !favouritesOnly;
+      renderPhrasesView();
+    });
     $('btn-open-add-phrase').addEventListener('click', () => openPhraseModal(null));
     $('modal-phrase-close').addEventListener('click', closeAllModals);
     $('btn-cancel-phrase').addEventListener('click', closeAllModals);
