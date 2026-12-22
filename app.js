@@ -40,6 +40,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let lastDeletedWord = null;
+  const redoStack = [];
 
   const $ = (id) => document.getElementById(id);
 
@@ -210,6 +211,7 @@
   }
 
   function recordWordUsage(cardId, prevCardId) {
+    redoStack.length = 0;
     if (!cardId) return;
     state.wordFreq[cardId] = (state.wordFreq[cardId] || 0) + 1;
     if (prevCardId && prevCardId !== cardId) {
@@ -560,6 +562,7 @@
         const cardId = btn.dataset.suggestId || null;
         const text = btn.dataset.suggestText;
         const cat = btn.dataset.suggestCat || 'core';
+        redoStack.length = 0;
         state.sentence.push({ text, cat, id: cardId });
         if (cardId) recordWordUsage(cardId, prev && prev.id);
         saveState();
@@ -609,6 +612,7 @@
     const hasWords = state.sentence.length > 0;
     $('btn-speak-sentence').disabled = !hasWords;
     $('btn-undo-word').disabled = !hasWords;
+    $('btn-redo-sentence').disabled = !redoStack.length;
     $('btn-copy-sentence').disabled = !hasWords;
     $('btn-save-sentence').disabled = !hasWords;
     $('btn-clear-sentence').disabled = !hasWords;
@@ -1264,8 +1268,19 @@
       const sentenceText = state.sentence.map(s => s.text).join(' ').trim();
       speakText(sentenceText, null);
     });
+    $('instant-speak-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('instant-text');
+      if (input.value.trim()) speakText(input.value, 'instant');
+    });
+    $('btn-redo-sentence').addEventListener('click', () => {
+      if (!redoStack.length) return;
+      state.sentence.push(redoStack.pop());
+      saveState();
+      renderSentenceBuilder();
+    });
     $('btn-undo-word').addEventListener('click', () => {
-      state.sentence.pop();
+      if (state.sentence.length) redoStack.push(state.sentence.pop());
       saveState();
       renderSentenceBuilder();
     });
@@ -1273,6 +1288,7 @@
       copyToClipboard(state.sentence.map(s => s.text).join(' ').trim());
     });
     $('btn-clear-sentence').addEventListener('click', () => {
+      redoStack.length = 0;
       state.sentence = [];
       saveState();
       renderSentenceBuilder();
@@ -1292,6 +1308,7 @@
       e.preventDefault();
       const val = $('custom-text-input').value.trim();
       if (!val) return;
+      redoStack.length = 0;
       state.sentence.push({ text: val, cat: 'core' });
       $('custom-text-input').value = '';
       saveState();
