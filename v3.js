@@ -94,7 +94,7 @@
   dialog.innerHTML='<h2 id="sos-title">Request emergency help</h2><p>Send an alert to your verified guardians through the configured channels?</p><div id="sos-status" role="status" aria-live="polite"></div><div class="v3-actions"><button id="sos-cancel" type="button">Cancel</button><button id="sos-confirm" type="button">Confirm SOS</button></div><p>If you are in immediate danger, contact local emergency services directly.</p>';
   document.body.append(dialog);
   const settings=make('section',undefined,'v3-guardian setting-group');
-  settings.innerHTML='<h3>Guardian / Emergency Contacts</h3><p>Connect to the secure server to manage verified contacts.</p><label>Server access token <input id="guardian-token" type="password" autocomplete="current-password"></label><button id="guardian-login" type="button">Connect</button><div id="guardian-config" hidden><label>Guardian name <input id="guardian-name" maxlength="80"></label><label>Phone with country code <input id="guardian-phone" type="tel" placeholder="+12345678901"></label><label><input id="guardian-consent" type="checkbox"> Guardian has agreed to receive SOS alerts</label><button id="guardian-verify" type="button">Send verification code</button><label>Code <input id="guardian-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-check" type="button">Verify and save contact</button><label>Contact slot <select id="guardian-slot"><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label><label>Emergency message <textarea id="guardian-message" maxlength="500"></textarea></label><fieldset><legend>Preferred channels</legend><label><input type="checkbox" value="sms" checked> SMS</label><label><input type="checkbox" value="whatsapp" checked> WhatsApp</label><label><input type="checkbox" value="call" checked> Phone call</label></fieldset><button id="guardian-save" type="button">Save preferences</button></div><p id="guardian-status" role="status" aria-live="polite"></p>';
+  settings.innerHTML='<h3>Guardian / Emergency Contacts</h3><p>Connect to the secure server to manage verified contacts.</p><label>Authorized mobile number <input id="login-phone" type="tel" autocomplete="tel" placeholder="+12345678901"></label><button id="login-send" type="button">Send sign-in code</button><div id="login-check-area" hidden><label>Sign-in code <input id="login-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-login" type="button">Verify and connect</button></div><div id="guardian-config" hidden><label>Guardian name <input id="guardian-name" maxlength="80"></label><label>Phone with country code <input id="guardian-phone" type="tel" placeholder="+12345678901"></label><label><input id="guardian-consent" type="checkbox"> Guardian has agreed to receive SOS alerts</label><button id="guardian-verify" type="button">Send verification code</button><label>Code <input id="guardian-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-check" type="button">Verify and save contact</button><label>Contact slot <select id="guardian-slot"><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label><label>Emergency message <textarea id="guardian-message" maxlength="500"></textarea></label><fieldset><legend>Preferred channels</legend><label><input type="checkbox" value="sms" checked> SMS</label><label><input type="checkbox" value="whatsapp" checked> WhatsApp</label><label><input type="checkbox" value="call" checked> Phone call</label></fieldset><button id="guardian-save" type="button">Save preferences</button></div><p id="guardian-status" role="status" aria-live="polite"></p>';
   $('settings-popover').append(settings);
   const defaultMessage='EchoMind Emergency Alert: The user has activated SOS and may need assistance. Please contact the user and check their safety.';
   $('guardian-message').value=defaultMessage;
@@ -103,8 +103,17 @@
     const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
   }
   function report(e){$('guardian-status').textContent=e.message||'Secure server unavailable.';}
+  let loginChallenge='';
+  $('login-send').onclick=async()=>{try{
+    loginChallenge='';$('login-check-area').hidden=true;
+    const r=await api('login/start',{phone:$('login-phone').value.trim()});
+    loginChallenge=r.challenge;$('login-check-area').hidden=false;$('login-code').focus();
+    $('guardian-status').textContent='If this is the authorized number, a sign-in code was sent by SMS.';
+  }catch(e){report(e);}};
   $('guardian-login').onclick=async()=>{try{
-    const r=await api('login',{token:$('guardian-token').value});$('guardian-token').value='';$('guardian-config').hidden=false;
+    const r=await api('login/check',{challenge:loginChallenge,code:$('login-code').value.trim()});
+    loginChallenge='';$('login-code').value='';$('login-phone').value='';$('login-check-area').hidden=true;
+    $('guardian-config').hidden=false;
     if(r.message)$('guardian-message').value=r.message;
     $('guardian-status').textContent='Connected. Verified contacts: '+(r.contacts||[]).map(x=>x.slot+' '+x.masked).join(', ');
   }catch(e){report(e);}};
