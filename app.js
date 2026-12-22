@@ -732,6 +732,11 @@
     }
 
     const hasWords = state.sentence.length > 0;
+    const returnButton = $('board-return');
+    if (returnButton) {
+      const label = ({ en:'Sentence', es:'Frase', fr:'Phrase', hi:'वाक्य', te:'వాక్యం' })[state.lang] || 'Sentence';
+      returnButton.textContent = label + ' (' + state.sentence.length + ') ↑';
+    }
     $('btn-speak-sentence').disabled = !hasWords;
     $('btn-undo-word').disabled = !hasWords;
     $('btn-redo-sentence').disabled = !redoStack.length;
@@ -1299,40 +1304,16 @@
   /* ========================================================================
      EVENT WIRING
      ======================================================================== */
-  function initCompactBoard() {
-    const sticky = $('board-sticky');
-    const toggle = $('board-expand');
-    let expanded = false;
-    let compact = false;
-    let pending = false;
-    const update = () => {
-      pending = false;
-      const y = window.scrollY || 0;
-      const next = state.view === 'board' && y > (compact ? 110 : 240);
-      if (next !== compact) {
-        compact = next;
-        expanded = false;
-        sticky.classList.toggle('is-compact', compact);
-        sticky.classList.remove('is-expanded');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.textContent = ({ en:'Expand controls', es:'Ampliar controles', fr:'Afficher les commandes', hi:'नियंत्रण खोलें' })[state.lang] || 'Expand controls';
-      }
-    };
-    window.addEventListener('scroll', () => {
-      if (!pending) { pending = true; window.requestAnimationFrame(update); }
-    }, { passive: true });
-    toggle.addEventListener('click', () => {
-      expanded = !expanded;
-      sticky.classList.toggle('is-expanded', expanded);
-      toggle.setAttribute('aria-expanded', String(expanded));
-      const labels = { en: ['Expand controls','Collapse controls'], es: ['Ampliar controles','Contraer controles'], fr: ['Afficher les commandes','Réduire les commandes'], hi: ['नियंत्रण खोलें','नियंत्रण बंद करें'] }[state.lang] || ['Expand controls','Collapse controls'];
-      toggle.textContent = labels[expanded ? 1 : 0];
+  function initBoardNavigation() {
+    const button = $('board-return');
+    button.addEventListener('click', () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $('board-sticky').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     });
-    update();
   }
 
   function bindEvents() {
-    initCompactBoard();
+    initBoardNavigation();
     document.querySelectorAll('[data-view]').forEach(btn => {
       btn.addEventListener('click', () => setView(btn.dataset.view));
     });
