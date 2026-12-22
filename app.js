@@ -162,6 +162,10 @@
   function speakText(text, phraseId = null, recordStat = true) {
     const clean = (text || '').trim();
     if (!clean) return;
+    if (recordStat && window.EchoMindV3) {
+      const context = phraseId === 'instant' ? 'instant' : 'sentence';
+      if (!window.EchoMindV3.ensureExpression(context, () => speakText(clean, phraseId, recordStat))) return;
+    }
     if (!('speechSynthesis' in window)) {
       showToast(t('toastNoSpeech'));
       return;
