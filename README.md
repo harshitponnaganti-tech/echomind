@@ -43,3 +43,18 @@ python3 -m http.server 4173
 - `data.js` — Multilingual UI strings (`en`, `es`, `fr`, `hi`), 60 cards, 16 phrases, starters & smart suggestions
 - `icons.js` — Vector UI icons, category badges, 60 card SVG symbols & emoji options
 - `app.js` — State persistence, speech synthesis engine, adaptive suggestions, backup/restore & interactions
+
+## Golden interface upgrade
+
+The development branch adds a warm golden and lavender visual system, layered ambient lighting, an updated hero illustration, and translucent surfaces. The existing responsive layouts and accessibility settings remain available.
+
+- **Instant Speak** reads a typed message only when you submit it. It leaves the sentence builder unchanged.
+- **Redo** restores the last removed sentence item. Adding new content clears the redo history.
+- **Favourites only** filters the phrase library. Press `/` on the board or phrases view to focus search.
+- Opening a category from Home clears the previous board search.
+
+The storage key remains `echomind_v1_state`. No new dependencies or API keys are required. Speech uses the browser's speech synthesis voices, which vary by device.
+
+## Verification
+
+JavaScript syntax and element references were checked, and a simulated DOM test covered vocabulary counts, language counts, custom text, undo, redo and explicit Instant Speak. Desktop and mobile visual verification remains necessary in a browser.
