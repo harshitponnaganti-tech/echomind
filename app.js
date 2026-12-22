@@ -384,6 +384,16 @@
     $('home-lang-title').textContent = t('homeLangTitle');
     $('home-lang-sub').textContent = t('homeLangSub');
 
+    const instantCopy = {
+      en: ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'],
+      es: ['Hablar al instante', 'Escribe un mensaje para hablar ahora', 'Hablar ahora', 'Rehacer'],
+      fr: ['Parler immédiatement', 'Saisissez un message à prononcer', 'Parler', 'Rétablir'],
+      hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें']
+    }[state.lang] || ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'];
+    $('instant-label').textContent = instantCopy[0];
+    $('instant-text').placeholder = instantCopy[1];
+    $('instant-submit').textContent = instantCopy[2];
+    $('btn-redo-sentence').textContent = instantCopy[3];
     $('custom-text-input').placeholder = t('customInputPlaceholder');
     $('board-search-input').placeholder = t('searchPlaceholder');
     $('phrases-search-input').placeholder = t('phrasesSearchPlaceholder');
@@ -961,6 +971,7 @@
         const p = state.phrases.find(item => item.id === btn.dataset.loadPhrase);
         if (!p) return;
         const text = p.texts[state.lang] || p.texts.en;
+        redoStack.length = 0;
         state.sentence = [{ text, cat: p.cat }];
         saveState();
         setView('board');
