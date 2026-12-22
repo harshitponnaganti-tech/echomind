@@ -25,6 +25,7 @@ class Element {
   replaceChildren() { this.children = []; }
   appendChild(el) { this.children.push(el); }
   focus() { this.focused = true; }
+  scrollIntoView(options) { this.scrolled = options; }
   setSelectionRange(a, b) { this.selection = [a,b]; }
   closest() { return null; }
   fire(type, extra = {}) {
@@ -35,7 +36,7 @@ function boot(saved = {}) {
   const elements = new Map(), storage = { ...saved }, events = {};
   const el = id => { if (!elements.has(id)) elements.set(id, new Element(id)); return elements.get(id); };
   const document = { documentElement: new Element('root'), getElementById: el,
-    createElement: () => new Element(), querySelectorAll: () => [], addEventListener() {} };
+    createElement: () => new Element(), querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
   const speech = { spoken: [], getVoices: () => [], cancel() {}, addEventListener() {},
     speak(u) { this.spoken.push(u.text); } };
   const window = { location: { hash: '' }, speechSynthesis: speech, scrollY: 0,
@@ -43,7 +44,7 @@ function boot(saved = {}) {
     requestAnimationFrame: fn => fn(), addEventListener: (name, fn) => { events[name] = fn; } };
   const localStorage = { getItem: k => storage[k] || null, setItem: (k,v) => { storage[k] = v; }, removeItem: k => { delete storage[k]; } };
   const context = { document, window, localStorage, history: { replaceState() {} },
-    SpeechSynthesisUtterance: function(text) { this.text = text; },
+    SpeechSynthesisUtterance: function(text) { this.text = text; }, Event: class Event { constructor(type) { this.type = type; } },
     setTimeout: () => 0, clearTimeout() {}, console };
   const app = read('app.js').replace(/\}\)\(\);\s*$/, `globalThis.hooks = {
     getState: () => state, rankedPhrases, instantSuggestions, insertInstantSuggestion,
@@ -99,19 +100,16 @@ test('instant typing suggests and insertion edits only the input', () => {
   assert.equal(b.speech.spoken.length, 1);
   assert.equal(b.getState().sentence.length, 0);
 });
-test('sentence builder, explicit speech and compact controls', () => {
+test('sentence builder, explicit speech and board navigation', () => {
   const b = boot(); b.setView('board');
   b.el('custom-text-input').value = 'Hello'; b.el('custom-text-form').fire('submit');
   assert.equal(b.getState().sentence[0].text, 'Hello');
   b.el('btn-undo-word').fire('click'); assert.equal(b.getState().sentence.length, 0);
   b.el('btn-redo-sentence').fire('click'); assert.equal(b.getState().sentence.length, 1);
   b.el('btn-speak-sentence').fire('click'); assert.equal(b.speech.spoken[0], 'Hello');
-  b.window.scrollY = 300; b.events.scroll();
-  assert.ok(b.el('board-sticky').classList.contains('is-compact'));
-  b.el('board-expand').fire('click');
-  assert.equal(b.el('board-expand').attrs['aria-expanded'], 'true');
-  b.window.scrollY = 0; b.events.scroll();
-  assert.equal(b.el('board-sticky').classList.contains('is-compact'), false);
+  b.el('board-return').fire('click');
+  assert.equal(b.el('board-sticky').scrolled.block, 'start');
+  assert.ok(b.el('board-return').textContent.includes('(1)'));
 });
 test('malformed new usage data is discarded', () => {
   const b = boot({ echomind_v1_state: JSON.stringify({ phraseUsage: [null, {lang:'en',text:'x',count:-1,lastUsed:1}] }) });
