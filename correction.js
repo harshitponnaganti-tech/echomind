@@ -5,7 +5,8 @@
     en: 'I want need help water food please thank you the a am is are to go home feel feeling happy sad angry normal understand can have my me yes no stop more today now give take some and but for with in on it this that what where when why how speak tired pain doctor family eat drink good bad'.split(' '),
     es: 'quiero necesito ayuda agua comida por favor gracias estoy feliz triste casa entiendo puedo tengo me una el la de y para hoy'.split(' '),
     fr: 'je veux besoin aide eau nourriture merci vous plaît suis heureux triste maison comprends peux ai de le la et pour'.split(' '),
-    hi: 'मैं मुझे चाहिए मदद पानी खाना कृपया घर खुश दुखी समझ नहीं है और आप'.split(' ')
+    hi: 'मैं मुझे चाहिए मदद पानी खाना कृपया घर खुश दुखी समझ नहीं है और आप'.split(' '),
+    te: 'నేను మీరు కావాలి సహాయం నీరు ఆహారం దయచేసి ఇల్లు సంతోషం బాధ అవును కాదు'.split(' ')
   };
   const common = { en: { wnat:'want', watre:'water', hepl:'help', teh:'the', dont:"don't", undestand:'understand', hapy:'happy', nedd:'need', pleaze:'please', tihs:'this' },
     es:{ nesecito:'necesito', agau:'agua' }, fr:{ boison:'boisson', merciii:'merci' }, hi:{} };
