@@ -73,7 +73,7 @@ Run the app by opening index.html or serving this directory with a local HTTP se
 
 ## v3.0
 
-Local spelling suggestions require explicit acceptance. Voice categories are assigned by the user because browser metadata does not reliably identify age or gender. The expression selector passes its choice to a future provider through `EchoMindV3.setSpeechProvider({ apply(utterance, emotion, context) {} })`. Standard Web Speech does not guarantee emotional prosody and the default provider leaves speech unchanged.
+Local spelling suggestions require explicit acceptance. Voice categories are assigned by the user because browser metadata does not reliably identify age or gender. The expression selector adjusts speech rate and pitch as a browser-dependent approximation. A custom provider can be installed through `EchoMindV3.setSpeechProvider({ apply(utterance, emotion, context) {} })`. Standard Web Speech does not guarantee emotional prosody. Available voices and the effect of pitch and rate vary by device.
 
 ### Secure SOS server
 
@@ -98,3 +98,9 @@ Run simulated tests with `node --test tests/*.test.js`. Real provider delivery a
 ## Offline SOS through phone apps
 
 In Settings, save a consenting trusted contact under Offline SOS contact. The SOS dialog then offers SMS, WhatsApp and the device dialer. Each option opens the corresponding app for the user to confirm. No server, Node.js or Twilio is required for these options. The browser stores the contact locally without encryption, so use a private device. Phone apps, connectivity and delivery are device-dependent. These options do not send automatically or track delivery.
+
+## Telugu and expression settings
+
+Choose Telugu from the language menu for Telugu vocabulary, phrases and interface text. Speech requires a device voice that supports te-IN. Expression selections adjust rate and pitch relative to your settings. Sad is slower and lower, Happy is faster and higher, and Angry is slightly faster and lower. Normal keeps your settings. This approximates expression and does not guarantee an emotional voice.
+
+For offline SOS, enter the trusted contact's number under Settings → Offline SOS contact, including the country code. Confirm their consent and save. The SOS dialog opens the device's SMS, WhatsApp or dialer app for you to confirm the action.
