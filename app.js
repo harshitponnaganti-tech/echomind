@@ -893,6 +893,7 @@
     container.querySelectorAll('.comm-card[data-label]').forEach(card => {
       const activate = (e) => {
         if (e.target.closest('.card-delete-custom')) return;
+        $('advanced-builder').open = true;
         const label = card.dataset.label;
         const cat = card.dataset.cat;
         const cardId = card.dataset.cardId;
