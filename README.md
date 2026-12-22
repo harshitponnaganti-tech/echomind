@@ -1,1 +1,45 @@
-# echomind
+# EchoMind — Adaptive AI-Powered Communication Assistant (v2.0)
+
+*Turning thoughts into expression.*
+
+EchoMind is an inclusive, offline-first, multilingual AAC communication assistant built with vanilla HTML, CSS, and JavaScript. No frameworks, no build step, and no external API keys required.
+
+## What's Included (Stages 1A + 1B + 1C + 1D)
+
+- **Stage 1A — Complete Visual Transformation**
+  - Luminous purple, violet, electric blue, soft lavender, coral/orange, and mint green design system
+  - Soft animated ambient background orbs (GPU-composited, reduced-motion aware)
+  - Cursor-following radial spotlight and per-card pointer glow (disabled on touch devices)
+  - Responsive desktop + mobile bottom navigation, large-text mode, and high-contrast mode
+- **Stage 1B — Communication Board Upgrade**
+  - **60 multilingual word cards** across 6 categories (`Core`, `Feelings`, `Food & Drink`, `People`, `Actions`, `Needs`), each with a custom SVG symbol
+  - **Adaptive AI next-word suggestion bar** that combines built-in context hints with learned user bigrams stored locally
+  - **Quick sentence starters** when the tray is empty & **Frequently used** adaptive strip
+  - Click any sentence chip to speak just that word; copy sentence to clipboard; `Ctrl/Cmd + Enter` shortcut to speak
+  - **Board layout density** selector (`Compact` / `Standard` / `Large`) and instant search with clear button
+- **Stage 1C — Phrases, Custom Vocabulary & Speech Controls**
+  - **16 practical quick-talk phrases** across all 6 categories in English, Spanish, French, and Hindi
+  - Category filter tabs, search, **Edit**, **Copy**, **Star/Favourite**, **Load to board**, and **Delete with Undo**
+  - Custom word cards with optional **emoji symbol picker** and undoable removal
+  - **Voice picker**, **Pitch** (`Low`/`Normal`/`High`), **Speaking pace** (`Slow`/`Normal`/`Fast`), and **Test voice** preview
+- **Stage 1D — Data Safety & Local Persistence**
+  - Preserves existing `localStorage` key (`echomind_v1_state`) and safely migrates older saved state
+  - **Export JSON** / **Import JSON** backup & restore
+  - Clear history & two-click confirmed **Reset data**
+  - Lightweight personal activity stats strip on Home
+
+## Running Locally
+
+Just open `index.html` in any modern browser, or serve the folder locally:
+
+```bash
+python3 -m http.server 4173
+```
+
+## Files
+
+- `index.html` — App shell, views, modals, ambient background & inline favicon
+- `styles.css` — Design tokens, glassmorphism, animations, responsive & accessibility styles
+- `data.js` — Multilingual UI strings (`en`, `es`, `fr`, `hi`), 60 cards, 16 phrases, starters & smart suggestions
+- `icons.js` — Vector UI icons, category badges, 60 card SVG symbols & emoji options
+- `app.js` — State persistence, speech synthesis engine, adaptive suggestions, backup/restore & interactions
