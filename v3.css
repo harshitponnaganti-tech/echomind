@@ -53,3 +53,5 @@
 .card-browser .board-filter-sticky{position:static!important}
 .quick-speak :focus-visible,.advanced-builder summary:focus-visible,.card-browser summary:focus-visible{outline:3px solid #5730b5;outline-offset:3px}
 @media(max-width:600px){.quick-speak .instant-speak{grid-template-columns:1fr}#instant-submit{min-height:48px}.quick-speak-heading{align-items:flex-start}.compose-expression label{flex-wrap:wrap}.quick-speak{border-radius:20px}}
+
+.quick-speak .instant-speak > .v3-correction{grid-column:1/-1}
