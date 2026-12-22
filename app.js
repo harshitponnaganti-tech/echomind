@@ -41,6 +41,7 @@
   let resetTimer = null;
   let lastDeletedWord = null;
   const redoStack = [];
+  let favouritesOnly = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -390,6 +391,7 @@
       fr: ['Parler immédiatement', 'Saisissez un message à prononcer', 'Parler', 'Rétablir'],
       hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें']
     }[state.lang] || ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'];
+    $('phrase-favourites-only').textContent = ({ en: 'Favourites only', es: 'Solo favoritos', fr: 'Favoris uniquement', hi: 'केवल पसंदीदा' })[state.lang] || 'Favourites only';
     $('instant-label').textContent = instantCopy[0];
     $('instant-text').placeholder = instantCopy[1];
     $('instant-submit').textContent = instantCopy[2];
@@ -497,6 +499,7 @@
     $('home-quick-grid').querySelectorAll('.quick-card').forEach(card => {
       card.addEventListener('click', () => {
         state.activeCategory = card.dataset.cat;
+        state.searchQuery = '';
         setView('board');
       });
     });
@@ -612,7 +615,7 @@
       tray.querySelectorAll('.word-chip-remove').forEach(btn => {
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.removeIdx);
-          state.sentence.splice(i, 1);
+          redoStack.push({ index: i, item: state.sentence.splice(i, 1)[0] });
           saveState();
           renderSentenceBuilder();
         });
@@ -869,7 +872,8 @@
     };
 
     const favs = state.phrases.filter(p => p.fav && matches(p));
-    const others = state.phrases.filter(p => !p.fav && matches(p));
+    const others = favouritesOnly ? [] : state.phrases.filter(p => !p.fav && matches(p));
+    $('phrase-favourites-only').setAttribute('aria-pressed', String(favouritesOnly));
 
     $('phrases-fav-list').innerHTML = favs.length
       ? favs.map(renderPhraseCardHtml).join('')
@@ -1208,6 +1212,10 @@
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select, [contenteditable]')) {
+        const search = state.view === 'board' ? $('board-search-input') : state.view === 'phrases' ? $('phrases-search-input') : null;
+        if (search) { e.preventDefault(); search.focus(); }
+      }
       if (e.key === 'Escape') {
         closeAllPopovers();
         closeAllModals();
@@ -1286,12 +1294,16 @@
     });
     $('btn-redo-sentence').addEventListener('click', () => {
       if (!redoStack.length) return;
-      state.sentence.push(redoStack.pop());
+      const entry = redoStack.pop();
+      state.sentence.splice(entry.index, 0, entry.item);
       saveState();
       renderSentenceBuilder();
     });
     $('btn-undo-word').addEventListener('click', () => {
-      if (state.sentence.length) redoStack.push(state.sentence.pop());
+      if (state.sentence.length) {
+        const index = state.sentence.length - 1;
+        redoStack.push({ index, item: state.sentence.pop() });
+      }
       saveState();
       renderSentenceBuilder();
     });
@@ -1345,6 +1357,10 @@
       renderPhrasesView();
     });
 
+    $('phrase-favourites-only').addEventListener('click', () => {
+      favouritesOnly = !favouritesOnly;
+      renderPhrasesView();
+    });
     $('btn-open-add-phrase').addEventListener('click', () => openPhraseModal(null));
     $('modal-phrase-close').addEventListener('click', closeAllModals);
     $('btn-cancel-phrase').addEventListener('click', closeAllModals);
