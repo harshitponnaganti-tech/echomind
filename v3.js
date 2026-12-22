@@ -156,7 +156,12 @@
   }
 
   async function api(path,body){
-    const r=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    const unavailable='Server sign-in and automatic alerts require the EchoMind server. For offline SOS, use Settings → Offline SOS contact.';
+    if(location.protocol==='file:')throw Error(unavailable);
+    let r;
+    try{r=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});}
+    catch{throw Error(unavailable);}
+    if(!r.headers.get('content-type')?.includes('application/json'))throw Error(unavailable);
     const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
   }
   function report(e){$('guardian-status').textContent=e.message||'Secure server unavailable.';}
