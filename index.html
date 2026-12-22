@@ -301,9 +301,24 @@
 
       <!-- VIEW 2: COMMUNICATION BOARD -->
       <section class="view" id="view-board" aria-label="Communication Board">
-        <div class="board-top-sticky">
+        <div class="board-top-sticky" id="board-sticky">
           <div class="container">
-            <form class="instant-speak" id="instant-speak-form"><label id="instant-label" for="instant-text">Instant Speak</label><input id="instant-text" maxlength="500" placeholder="Type a message to speak now" required><button id="instant-submit" type="submit">Speak now</button></form>
+          <div class="board-controls">
+            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Word categories"></div>
+            <div class="search-wrap">
+              <span class="search-icon" id="search-icon-slot"></span>
+              <input
+                type="search"
+                class="search-input"
+                id="board-search-input"
+                placeholder="Search words…"
+                aria-label="Search communication cards"
+              />
+              <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Clear search" hidden></button>
+            </div>
+          </div>
+            <button type="button" class="board-expand" id="board-expand" aria-expanded="false" aria-controls="sentence-builder-card">Expand controls</button>
+            <form class="instant-speak" id="instant-speak-form"><label id="instant-label" for="instant-text">Instant Speak</label><input id="instant-text" aria-describedby="instant-suggestions-label" aria-controls="instant-suggestions" maxlength="500" placeholder="Type a message to speak now" required><button id="instant-submit" type="submit">Speak now</button><div class="instant-options"><span id="instant-suggestions-label">Text suggestions</span><div id="instant-suggestions" role="group" aria-label="Text suggestions" aria-live="polite"></div></div></form>
             <div class="sentence-builder" id="sentence-builder-card">
               <div class="sentence-row">
                 <div class="chips-tray" id="sentence-chips-tray" role="region" aria-live="polite" aria-label="Built sentence"></div>
@@ -346,20 +361,7 @@
         </div>
 
         <div class="container">
-          <div class="board-controls">
-            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Word categories"></div>
-            <div class="search-wrap">
-              <span class="search-icon" id="search-icon-slot"></span>
-              <input
-                type="search"
-                class="search-input"
-                id="board-search-input"
-                placeholder="Search words…"
-                aria-label="Search communication cards"
-              />
-              <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Clear search" hidden></button>
-            </div>
-          </div>
+
 
           <!-- Adaptive Frequently Used Row -->
           <div class="category-group" id="frequent-words-section" style="display:none;">

@@ -25,7 +25,8 @@
     history: [],
     wordFreq: {},
     bigrams: {},
-    totalSpoken: 0
+    totalSpoken: 0,
+    phraseUsage: []
   };
 
   let state = loadState();
@@ -70,6 +71,7 @@
         history: Array.isArray(parsed.history) ? parsed.history : [],
         wordFreq: parsed.wordFreq && typeof parsed.wordFreq === 'object' ? parsed.wordFreq : {},
         bigrams: parsed.bigrams && typeof parsed.bigrams === 'object' ? parsed.bigrams : {},
+        phraseUsage: validateUsage(parsed.phraseUsage),
         totalSpoken: typeof parsed.totalSpoken === 'number' ? parsed.totalSpoken : 0
       };
     } catch {
@@ -203,7 +205,104 @@
     window.speechSynthesis.speak(utter);
   }
 
+
+  // Usage is optional in older saves. Only bounded, well-formed entries are retained.
+  function validateUsage(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(x => x && EchoData.LANGUAGES.some(l => l.code === x.lang)
+      && typeof x.text === 'string' && x.text.trim() && x.text.length <= 500
+      && Number.isSafeInteger(x.count) && x.count > 0
+      && Number.isFinite(x.lastUsed) && x.lastUsed > 0)
+      .slice(0, 300).map(x => ({ lang: x.lang, text: x.text.trim(), count: Math.min(x.count, 1000000), lastUsed: x.lastUsed }));
+  }
+
+  function phraseKey(text) {
+    return String(text).normalize('NFKC').toLocaleLowerCase(state.lang)
+      .replace(/[\s.!?।,]+/g, ' ').trim();
+  }
+
+  function notePhraseUse(text) {
+    if (!text || text.length > 500) return;
+    const key = phraseKey(text);
+    const entry = state.phraseUsage.find(x => x.lang === state.lang && phraseKey(x.text) === key);
+    if (entry) { entry.count = Math.min(entry.count + 1, 1000000); entry.lastUsed = Date.now(); }
+    else state.phraseUsage.unshift({ lang: state.lang, text: text.trim(), count: 1, lastUsed: Date.now() });
+    state.phraseUsage = state.phraseUsage.sort((a,b) => b.lastUsed - a.lastUsed).slice(0, 300);
+  }
+
+  // Rank by usage count, recent history, favourite status, then stable default order.
+  function rankedPhrases() {
+    const lang = state.lang;
+    const candidates = [
+      ...state.phrases.map(p => ({ text: p.texts[lang] || p.texts.en, cat: p.cat, fav: !!p.fav })),
+      ...(EchoData.QUICK_PHRASES[lang] || EchoData.QUICK_PHRASES.en).map(text => ({ text, cat: 'core', fav: false })),
+      ...state.history.map(text => ({ text, cat: 'core', fav: false })),
+      ...state.phraseUsage.filter(x => x.lang === lang).map(x => ({ text: x.text, cat: 'core', fav: false }))
+    ];
+    const seen = new Map();
+    candidates.forEach((p, index) => {
+      if (typeof p.text !== 'string' || !p.text.trim() || p.text.length > 500) return;
+      const key = phraseKey(p.text);
+      if (!key) return;
+      if (seen.has(key)) { if (p.fav) seen.get(key).fav = true; return; }
+      seen.set(key, { ...p, index, key });
+    });
+    return [...seen.values()].map(p => {
+      const usage = state.phraseUsage.find(x => x.lang === lang && phraseKey(x.text) === p.key);
+      const recent = state.history.findIndex(x => typeof x === 'string' && phraseKey(x) === p.key);
+      return { ...p, count: usage ? usage.count : recent >= 0 ? 1 : 0, lastUsed: usage ? usage.lastUsed : 0, recent: recent < 0 ? 999 : recent };
+    }).sort((a,b) => b.count - a.count || b.lastUsed - a.lastUsed || a.recent - b.recent || Number(b.fav) - Number(a.fav) || a.index - b.index);
+  }
+
+  function instantSuggestions(input) {
+    const query = phraseKey(input);
+    const phrases = rankedPhrases();
+    const words = getAllCards().map(c => ({ text: c.label, cat: c.cat }));
+    const candidates = [...phrases.map(p => ({ text: p.text, kind: 'phrase' })),
+      ...words.map(w => ({ text: w.text, kind: 'word' }))];
+    const tokens = query.split(' ');
+    const fragment = /\s$/.test(input) ? '' : tokens[tokens.length - 1];
+    const seen = new Set();
+    return candidates.map((p, index) => {
+      const key = phraseKey(p.text);
+      const parts = key.split(' ');
+      const score = !query ? (p.kind === 'phrase' ? 1 : 0)
+        : key === query ? 0 : p.kind === 'phrase' && key.startsWith(query) ? 5
+        : p.kind === 'word' && fragment && key.startsWith(fragment) ? 3 : 0;
+      return { ...p, key, score, index };
+    }).filter(p => p.score > 0 && p.key !== query && !seen.has(p.key) && seen.add(p.key))
+      .sort((a,b) => b.score - a.score || a.index - b.index).slice(0, 5);
+  }
+
+  function insertInstantSuggestion(input, suggestion) {
+    const value = input.value;
+    if (suggestion.kind === 'phrase' && phraseKey(suggestion.text).startsWith(phraseKey(value))) {
+      input.value = suggestion.text;
+    } else {
+      const before = /\s$/.test(value) ? value : value.replace(/[^\s]*$/, '');
+      input.value = before + suggestion.text + ' ';
+    }
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  function renderInstantSuggestions() {
+    const input = $('instant-text');
+    const list = $('instant-suggestions');
+    if (!input || !list) return;
+    list.replaceChildren();
+    instantSuggestions(input.value).forEach(s => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'instant-suggestion';
+      button.textContent = s.text;
+      button.addEventListener('click', () => { insertInstantSuggestion(input, s); renderInstantSuggestions(); });
+      list.appendChild(button);
+    });
+  }
+
   function recordHistory(text) {
+    notePhraseUse(text);
     state.history = [text, ...state.history.filter(item => item !== text)].slice(0, 12);
     state.totalSpoken = (state.totalSpoken || 0) + 1;
     saveState();
@@ -392,6 +491,9 @@
       hi: ['तुरंत बोलें', 'बोलने के लिए संदेश लिखें', 'अभी बोलें', 'फिर करें']
     }[state.lang] || ['Instant Speak', 'Type a message to speak now', 'Speak now', 'Redo'];
     $('phrase-favourites-only').textContent = ({ en: 'Favourites only', es: 'Solo favoritos', fr: 'Favoris uniquement', hi: 'केवल पसंदीदा' })[state.lang] || 'Favourites only';
+    const labels = { en: 'Text suggestions', es: 'Sugerencias de texto', fr: 'Suggestions de texte', hi: 'पाठ के सुझाव' };
+    $('instant-suggestions-label').textContent = labels[state.lang] || labels.en;
+    $('instant-suggestions').setAttribute('aria-label', labels[state.lang] || labels.en);
     $('instant-label').textContent = instantCopy[0];
     $('instant-text').placeholder = instantCopy[1];
     $('instant-submit').textContent = instantCopy[2];
@@ -539,11 +641,11 @@
 
     const allCards = getAllCards();
     if (!state.sentence.length) {
-      lbl.innerHTML = `${EchoIcons.ui('sparkle')}<span>${t('startersLabel')}</span>`;
-      const starters = EchoData.STARTERS[state.lang] || EchoData.STARTERS.en;
-      chips.innerHTML = starters.map(s => {
+      const labels = { en: 'Frequently used phrases', es: 'Frases frecuentes', fr: 'Phrases fréquentes', hi: 'अक्सर उपयोग किए जाने वाले वाक्य' };
+      lbl.innerHTML = `${EchoIcons.ui('sparkle')}<span>${labels[state.lang] || labels.en}</span>`;
+      chips.innerHTML = rankedPhrases().slice(0, 6).map(s => {
         const meta = catMeta(s.cat);
-        return `<button type="button" class="suggestion-chip ${meta.theme}" data-suggest-text="${escapeAttr(s.text)}" data-suggest-cat="${s.cat}">${escapeHtml(s.text)}</button>`;
+        return `<button type="button" class="suggestion-chip ${meta.theme}" data-quick="true" data-suggest-text="${escapeAttr(s.text)}" data-suggest-cat="${escapeAttr(s.cat)}">${escapeHtml(s.text)}</button>`;
       }).join('');
     } else {
       lbl.innerHTML = `${EchoIcons.ui('sparkle')}<span>${t('suggestionsLabel')}</span>`;
@@ -580,7 +682,7 @@
         if (cardId) recordWordUsage(cardId, prev && prev.id);
         saveState();
         renderSentenceBuilder();
-        if (state.autoSpeak) speakText(text, null, false);
+        // Suggestions only edit the sentence. Speaking requires an explicit action.
       });
     });
   }
@@ -727,7 +829,8 @@
       const cardsHtml = items.map(c => {
         const symContent = c.emoji
           ? `<span class="comm-card-emoji" aria-hidden="true">${escapeHtml(c.emoji)}</span>`
-          : EchoIcons.sym(c.id);
+          : c.isCustom ? EchoIcons.sym(c.id)
+          : `<img class="card-illustration" src="assets/cards/${c.id}.png" alt="" loading="lazy" decoding="async" data-illustration="${c.id}">${c.id === "water" ? '<img class="water-drop" src="assets/cards/water-drop.png" alt="" loading="lazy">': ""}`;
         return `
           <div class="comm-card ${meta.theme}" data-card-id="${c.id}" data-cat="${c.cat}" data-label="${escapeAttr(c.label)}" role="button" tabindex="0">
             ${c.isCustom ? `<button type="button" class="card-delete-custom" data-del-custom="${c.id}" aria-label="${escapeAttr(t('ariaDelete'))}">${EchoIcons.ui('close')}</button>` : ''}
@@ -759,6 +862,9 @@
     }).join('');
 
     container.innerHTML = groupsHtml || `<div class="empty-state">${t('noCardsEmpty')}</div>`;
+    container.querySelectorAll('[data-illustration]').forEach(img => {
+      img.addEventListener('error', () => { img.outerHTML = EchoIcons.sym(img.dataset.illustration); }, { once: true });
+    });
 
     container.querySelectorAll('.comm-card[data-label]').forEach(card => {
       const activate = (e) => {
@@ -1094,6 +1200,7 @@
           history: Array.isArray(incoming.history) ? incoming.history : [],
           wordFreq: incoming.wordFreq && typeof incoming.wordFreq === 'object' ? incoming.wordFreq : {},
           bigrams: incoming.bigrams && typeof incoming.bigrams === 'object' ? incoming.bigrams : {},
+          phraseUsage: validateUsage(incoming.phraseUsage),
           totalSpoken: typeof incoming.totalSpoken === 'number' ? incoming.totalSpoken : 0
         };
         saveState();
@@ -1184,7 +1291,40 @@
   /* ========================================================================
      EVENT WIRING
      ======================================================================== */
+  function initCompactBoard() {
+    const sticky = $('board-sticky');
+    const toggle = $('board-expand');
+    let expanded = false;
+    let compact = false;
+    let pending = false;
+    const update = () => {
+      pending = false;
+      const y = window.scrollY || 0;
+      const next = state.view === 'board' && y > (compact ? 110 : 240);
+      if (next !== compact) {
+        compact = next;
+        expanded = false;
+        sticky.classList.toggle('is-compact', compact);
+        sticky.classList.remove('is-expanded');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.textContent = ({ en:'Expand controls', es:'Ampliar controles', fr:'Afficher les commandes', hi:'नियंत्रण खोलें' })[state.lang] || 'Expand controls';
+      }
+    };
+    window.addEventListener('scroll', () => {
+      if (!pending) { pending = true; window.requestAnimationFrame(update); }
+    }, { passive: true });
+    toggle.addEventListener('click', () => {
+      expanded = !expanded;
+      sticky.classList.toggle('is-expanded', expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      const labels = { en: ['Expand controls','Collapse controls'], es: ['Ampliar controles','Contraer controles'], fr: ['Afficher les commandes','Réduire les commandes'], hi: ['नियंत्रण खोलें','नियंत्रण बंद करें'] }[state.lang] || ['Expand controls','Collapse controls'];
+      toggle.textContent = labels[expanded ? 1 : 0];
+    });
+    update();
+  }
+
   function bindEvents() {
+    initCompactBoard();
     document.querySelectorAll('[data-view]').forEach(btn => {
       btn.addEventListener('click', () => setView(btn.dataset.view));
     });
@@ -1287,6 +1427,8 @@
       const sentenceText = state.sentence.map(s => s.text).join(' ').trim();
       speakText(sentenceText, null);
     });
+    $('instant-text').addEventListener('input', renderInstantSuggestions);
+    $('instant-text').addEventListener('focus', renderInstantSuggestions);
     $('instant-speak-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = $('instant-text');
@@ -1413,6 +1555,7 @@
     renderStaticIcons();
     renderLocalizedText();
     renderLanguageMenus();
+    renderInstantSuggestions();
     renderHome();
     if (state.view === 'board') renderBoard();
     if (state.view === 'phrases') renderPhrasesView();

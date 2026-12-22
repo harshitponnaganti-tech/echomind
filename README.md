@@ -58,3 +58,14 @@ The storage key remains `echomind_v1_state`. No new dependencies or API keys are
 ## Verification
 
 JavaScript syntax and element references were checked, and a simulated DOM test covered vocabulary counts, language counts, custom text, undo, redo and explicit Instant Speak. Desktop and mobile visual verification remains necessary in a browser.
+
+
+## v2.5
+
+- The empty sentence builder offers complete, deduplicated phrases ranked by spoken count, recency, favourites and stable default order.
+- Instant Speak offers local text completions. Selecting a suggestion only edits the input. Submit to speak.
+- Board cards use locally bundled Fluent 3D illustrations. See `assets/ATTRIBUTION.md` and `assets/LICENSE.txt`.
+- Scrolling compacts the board controls. Expand them to access the full builder and category controls.
+- The optional `phraseUsage` field is validated on load and import. The original storage key and existing fields remain in use.
+
+Run the app by opening index.html or serving this directory with a local HTTP server. No API key is needed.
