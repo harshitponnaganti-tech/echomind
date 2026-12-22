@@ -302,23 +302,8 @@
 
       <!-- VIEW 2: COMMUNICATION BOARD -->
       <section class="view" id="view-board" aria-label="Communication Board">
-        <div class="board-top-sticky" id="board-sticky">
+        <div class="board-controls-flow" id="board-sticky">
           <div class="container">
-          <div class="board-controls">
-            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Word categories"></div>
-            <div class="search-wrap">
-              <span class="search-icon" id="search-icon-slot"></span>
-              <input
-                type="search"
-                class="search-input"
-                id="board-search-input"
-                placeholder="Search words…"
-                aria-label="Search communication cards"
-              />
-              <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Clear search" hidden></button>
-            </div>
-          </div>
-            <button type="button" class="board-expand" id="board-expand" aria-expanded="false" aria-controls="sentence-builder-card">Expand controls</button>
             <form class="instant-speak" id="instant-speak-form"><label id="instant-label" for="instant-text">Instant Speak</label><input id="instant-text" aria-describedby="instant-suggestions-label" aria-controls="instant-suggestions" maxlength="500" placeholder="Type a message to speak now" required><button id="instant-submit" type="submit">Speak now</button><div class="instant-options"><span id="instant-suggestions-label">Text suggestions</span><div id="instant-suggestions" role="group" aria-label="Text suggestions" aria-live="polite"></div></div></form>
             <div class="sentence-builder" id="sentence-builder-card">
               <div class="sentence-row">
@@ -361,6 +346,25 @@
           </div>
         </div>
 
+        <div class="board-filter-sticky">
+          <div class="container">
+          <div class="board-controls">
+            <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Word categories"></div>
+            <div class="search-wrap">
+              <span class="search-icon" id="search-icon-slot"></span>
+              <input
+                type="search"
+                class="search-input"
+                id="board-search-input"
+                placeholder="Search words…"
+                aria-label="Search communication cards"
+              />
+              <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Clear search" hidden></button>
+            </div>
+            <button type="button" class="board-return" id="board-return" aria-controls="sentence-builder-card">Sentence (0) ↑</button>
+          </div>
+            </div>
+        </div>
         <div class="container">
 
 
