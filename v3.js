@@ -54,11 +54,26 @@
     toggle.onclick=()=>{
       const expanded=toggle.getAttribute('aria-expanded')==='true';
       toggle.setAttribute('aria-expanded',String(!expanded));content.hidden=expanded;
-      toggle.textContent=expanded?'Expand ↓':'Collapse ↑';
+      const t=copy[B.language()]||copy.en;toggle.textContent=expanded?t[7]:t[6];
       if(expanded)panel.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     };
+    const copy={
+      en:['Quick Speak','Quick starters','Speech expression','Choose an expression','Preview','Pace and pitch depend on the device voice.','Collapse ↑','Expand ↓','Normal','Happy','Sad','Angry'],
+      es:['Habla rápida','Frases rápidas','Expresión de voz','Elige una expresión','Vista previa','El ritmo y tono dependen de la voz del dispositivo.','Contraer ↑','Expandir ↓','Normal','Feliz','Triste','Enojado'],
+      fr:['Parole rapide','Phrases rapides','Expression vocale','Choisir une expression','Écouter','Le rythme et la hauteur dépendent de la voix.','Réduire ↑','Développer ↓','Normal','Joyeux','Triste','En colère'],
+      hi:['त्वरित बोलें','त्वरित वाक्य','आवाज़ का भाव','भाव चुनें','सुनें','गति और स्वर डिवाइस की आवाज़ पर निर्भर हैं।','समेटें ↑','खोलें ↓','सामान्य','खुश','दुखी','क्रोधित'],
+      te:['త్వరగా మాట్లాడండి','త్వరిత వాక్యాలు','స్వరం భావం','భావాన్ని ఎంచుకోండి','వినండి','వేగం, స్వరం పరికరంలోని వాయిస్‌పై ఆధారపడతాయి.','మడవండి ↑','తెరవండి ↓','సాధారణం','సంతోషం','బాధ','కోపం']
+    };
+    function localize(){
+      const t=copy[B.language()]||copy.en;
+      $('quick-title').textContent=t[0];$('starter-title').textContent=t[1];
+      label.firstChild.textContent=t[2]+' ';placeholder.textContent=t[3];
+      preview.textContent=t[4];area.querySelector('small').textContent=t[5];
+      toggle.textContent=toggle.getAttribute('aria-expanded')==='true'?t[6]:t[7];
+      [...select.options].slice(1).forEach((o,i)=>o.textContent=['😐 ','😊 ','😢 ','😠 '][i]+t[8+i]);
+    }
     function renderStarters(){
-      starters.replaceChildren();
+      localize();starters.replaceChildren();
       B.quickStarters().forEach(text=>{
         const button=make('button',text,'starter-chip');button.type='button';
         button.onclick=()=>{input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:true});};
