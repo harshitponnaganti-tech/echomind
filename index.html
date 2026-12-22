@@ -304,8 +304,16 @@
       <section class="view" id="view-board" aria-label="Communication Board">
         <div class="board-controls-flow" id="board-sticky">
           <div class="container">
-            <form class="instant-speak" id="instant-speak-form"><label id="instant-label" for="instant-text">Instant Speak</label><input id="instant-text" aria-describedby="instant-suggestions-label" aria-controls="instant-suggestions" maxlength="500" placeholder="Type a message to speak now" required><button id="instant-submit" type="submit">Speak now</button><div class="instant-options"><span id="instant-suggestions-label">Text suggestions</span><div id="instant-suggestions" role="group" aria-label="Text suggestions" aria-live="polite"></div></div></form>
-            <div class="sentence-builder" id="sentence-builder-card">
+            <section class="quick-speak" id="quick-speak" aria-labelledby="quick-title">
+              <div class="quick-speak-heading"><h1 id="quick-title">Quick Speak</h1><button type="button" id="quick-toggle" aria-expanded="true" aria-controls="quick-content">Collapse ↑</button></div>
+              <div id="quick-content">
+                <div class="quick-starters"><h2 id="starter-title">Quick starters</h2><div id="board-quick-starters" role="group" aria-labelledby="starter-title"></div></div>
+                <form class="instant-speak" id="instant-speak-form"><label id="instant-label" for="instant-text">Instant Speak</label><textarea rows="3" id="instant-text" aria-describedby="instant-suggestions-label" aria-controls="instant-suggestions" maxlength="500" placeholder="Type a message to speak now" required></textarea><button id="instant-submit" type="submit">Speak now</button><div class="instant-options"><span id="instant-suggestions-label">Text suggestions</span><div id="instant-suggestions" role="group" aria-label="Text suggestions" aria-live="polite"></div></div></form>
+                <div id="compose-expression" class="compose-expression" hidden></div>
+              </div>
+            </section>
+            <details class="advanced-builder" id="advanced-builder"><summary>Build with word cards</summary>
+              <div class="sentence-builder" id="sentence-builder-card">
               <div class="sentence-row">
                 <div class="chips-tray" id="sentence-chips-tray" role="region" aria-live="polite" aria-label="Built sentence"></div>
                 <button class="btn-speak" id="btn-speak-sentence" disabled title="Ctrl+Enter">
@@ -343,9 +351,10 @@
                 </div>
               </div>
             </div>
+            </details>
           </div>
         </div>
-
+        <details class="card-browser" id="card-browser"><summary>Browse and search word cards</summary>
         <div class="board-filter-sticky">
           <div class="container">
           <div class="board-controls">
@@ -381,7 +390,8 @@
 
           <div id="board-groups-container"></div>
         </div>
-      </section>
+      </details>
+        </section>
 
       <!-- VIEW 3: PHRASES & QUICK TALK -->
       <section class="view" id="view-phrases" aria-label="Favourite and Quick Phrases">
