@@ -91,13 +91,55 @@
   const sos=make('button','SOS','v3-sos');sos.type='button';sos.setAttribute('aria-label','SOS — request emergency help');
   document.querySelector('.topbar-actions').append(sos);
   const dialog=make('dialog',undefined,'v3-dialog');dialog.setAttribute('aria-labelledby','sos-title');
-  dialog.innerHTML='<h2 id="sos-title">Request emergency help</h2><p>Send an alert to your verified guardians through the configured channels?</p><div id="sos-status" role="status" aria-live="polite"></div><div class="v3-actions"><button id="sos-cancel" type="button">Cancel</button><button id="sos-confirm" type="button">Confirm SOS</button></div><p>If you are in immediate danger, contact local emergency services directly.</p>';
+  dialog.innerHTML='<h2 id="sos-title">Request emergency help</h2><p>Choose a phone app below, or confirm a server alert if configured.</p><div id="sos-status" role="status" aria-live="polite"></div><div class="v3-actions"><button id="sos-cancel" type="button">Cancel</button><button id="sos-confirm" type="button">Send via server</button></div><p>If you are in immediate danger, contact local emergency services directly.</p>';
   document.body.append(dialog);
   const settings=make('section',undefined,'v3-guardian setting-group');
   settings.innerHTML='<h3>Guardian / Emergency Contacts</h3><p>Connect to the secure server to manage verified contacts.</p><label>Authorized mobile number <input id="login-phone" type="tel" autocomplete="tel" placeholder="+12345678901"></label><button id="login-send" type="button">Send sign-in code</button><div id="login-check-area" hidden><label>Sign-in code <input id="login-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-login" type="button">Verify and connect</button></div><div id="guardian-config" hidden><label>Guardian name <input id="guardian-name" maxlength="80"></label><label>Phone with country code <input id="guardian-phone" type="tel" placeholder="+12345678901"></label><label><input id="guardian-consent" type="checkbox"> Guardian has agreed to receive SOS alerts</label><button id="guardian-verify" type="button">Send verification code</button><label>Code <input id="guardian-code" inputmode="numeric" autocomplete="one-time-code"></label><button id="guardian-check" type="button">Verify and save contact</button><label>Contact slot <select id="guardian-slot"><option value="primary">Primary</option><option value="secondary">Secondary</option></select></label><label>Emergency message <textarea id="guardian-message" maxlength="500"></textarea></label><fieldset><legend>Preferred channels</legend><label><input type="checkbox" value="sms" checked> SMS</label><label><input type="checkbox" value="whatsapp" checked> WhatsApp</label><label><input type="checkbox" value="call" checked> Phone call</label></fieldset><button id="guardian-save" type="button">Save preferences</button></div><p id="guardian-status" role="status" aria-live="polite"></p>';
   $('settings-popover').append(settings);
   const defaultMessage='EchoMind Emergency Alert: The user has activated SOS and may need assistance. Please contact the user and check their safety.';
   $('guardian-message').value=defaultMessage;
+
+  // Offline options use the device's own apps. Nothing is sent automatically.
+  const offline=make('section',undefined,'v3-guardian setting-group');
+  offline.innerHTML='<h3>Offline SOS contact</h3><p>Saved on this browser. Anyone using this browser may see it.</p><label>Trusted contact number <input id="offline-phone" type="tel" placeholder="+12345678901" autocomplete="off"></label><label>Message <textarea id="offline-message" maxlength="500"></textarea></label><label><input id="offline-consent" type="checkbox"> This contact agrees to receive SOS messages</label><button id="offline-save" type="button">Save offline contact</button><button id="offline-clear" type="button">Remove saved contact</button><p id="offline-feedback" role="status"></p>';
+  $('settings-popover').append(offline);
+  const offlineKey='echomind_offline_sos_v1';
+  let offlineContact=null;
+  try {
+    const saved=JSON.parse(localStorage.getItem(offlineKey)||'null');
+    if(saved&&/^\+[1-9]\d{7,14}$/.test(saved.phone)&&typeof saved.message==='string'&&saved.message.length<=500&&saved.consent===true)offlineContact=saved;
+  }catch{}
+  $('offline-message').value=offlineContact?offlineContact.message:defaultMessage;
+  $('offline-phone').value=offlineContact?offlineContact.phone:'';
+  $('offline-consent').checked=!!offlineContact;
+  $('offline-save').onclick=()=>{
+    const phone=$('offline-phone').value.trim(), message=$('offline-message').value.trim();
+    if(!/^\+[1-9]\d{7,14}$/.test(phone)||!message||!$('offline-consent').checked){
+      $('offline-feedback').textContent='Enter a country-code number, message and contact consent.';return;
+    }
+    const contact={phone,message,consent:true};
+    try{localStorage.setItem(offlineKey,JSON.stringify(contact));offlineContact=contact;
+      $('offline-feedback').textContent='Offline contact saved on this browser.';}
+    catch{$('offline-feedback').textContent='Browser storage is unavailable. Contact was not saved.';}
+  };
+  $('offline-clear').onclick=()=>{try{localStorage.removeItem(offlineKey);offlineContact=null;$('offline-phone').value='';$('offline-consent').checked=false;$('offline-feedback').textContent='Saved contact removed.';}catch{$('offline-feedback').textContent='Could not remove saved contact.';}};
+  const manual=make('section',undefined,'v3-offline');
+  dialog.insertBefore(manual,dialog.querySelector('.v3-actions'));
+  function renderOffline(){
+    manual.replaceChildren(make('h3','Use phone apps'));
+    if(!offlineContact){manual.append(make('p','Set an offline SOS contact in Settings first.'));return;}
+    manual.append(make('p','Choose an app, then confirm sending or calling there. Delivery is not tracked.'));
+    const p=offlineContact.phone, msg=encodeURIComponent(offlineContact.message);
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+    const links=[['Open SMS','sms:'+p+(ios?'&body=':'?body=')+msg],
+      ['Open WhatsApp','https://wa.me/'+p.slice(1)+'?text='+msg],['Open dialer','tel:'+p]];
+    for(const [label,href] of links){
+      const link=make('a',label,'v3-offline-link');link.href=href;
+      if(href.startsWith('https:')){link.target='_blank';link.rel='noopener noreferrer';}
+      manual.append(link);
+    }
+  }
+
   async function api(path,body){
     const r=await fetch('/api/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
     const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;
@@ -121,7 +163,7 @@
   $('guardian-verify').onclick=async()=>{try{await api('verify/start',contact());$('guardian-status').textContent='Verification requested. Enter the code provided by the guardian.';}catch(e){report(e);}};
   $('guardian-check').onclick=async()=>{try{await api('verify/check',{...contact(),code:$('guardian-code').value});$('guardian-code').value='';$('guardian-phone').value='';$('guardian-status').textContent='Guardian verified and saved.';}catch(e){report(e);}};
   $('guardian-save').onclick=async()=>{try{await api('preferences',{message:$('guardian-message').value,channels:[...settings.querySelectorAll('fieldset input:checked')].map(e=>e.value)});$('guardian-status').textContent='Preferences saved.';}catch(e){report(e);}};
-  sos.onclick=()=>{ $('sos-status').textContent='';$('sos-confirm').disabled=false;dialog.showModal();$('sos-cancel').focus(); };
+  sos.onclick=()=>{ renderOffline(); $('sos-status').textContent='';$('sos-confirm').disabled=false;dialog.showModal();$('sos-cancel').focus(); };
   $('sos-cancel').onclick=()=>dialog.close();
   $('sos-confirm').onclick=async()=>{
     $('sos-confirm').disabled=true;$('sos-status').textContent='Requesting each channel…';
