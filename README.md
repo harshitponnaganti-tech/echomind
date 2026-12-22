@@ -81,14 +81,14 @@ Node 18 or newer is required for SOS. Start with `node server/server.js` and ope
 
 Set these environment variables on the server only
 
-- `ECHOMIND_ACCESS_TOKEN` a random secret of at least 24 characters for Settings login.
+- `ECHOMIND_LOGIN_PHONE` the authorized owner's mobile number in international E.164 format, such as `+12345678901`. Sign-in sends an SMS code through Twilio Verify. Only the configured number can sign in.
 - `ECHOMIND_VAULT_KEY` 32 random bytes encoded as base64. Keep it safe and backed up separately.
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` for SMS and calls.
-- `TWILIO_VERIFY_SERVICE_SID` for guardian phone verification.
+- `TWILIO_VERIFY_SERVICE_SID` for sign-in SMS codes and guardian phone verification. The Twilio account must have Verify enabled.
 - `TWILIO_WHATSAPP_FROM` and `TWILIO_WHATSAPP_CONTENT_SID` for an authorized WhatsApp Business sender and approved template with variable 1 for the message.
 - Optional `ECHOMIND_VAULT_PATH` outside the public project and `PORT`.
 
-Obtain guardian consent before requesting verification. Enter the code received by the guardian to verify the number. Contacts are encrypted at rest in a private server-side vault. Do not commit secrets or vault files. The server binds to loopback. For deployment, use an HTTPS reverse proxy, set `PUBLIC_ORIGIN` to the exact HTTPS origin, secure access to the server and arrange an independent security review. The server is designed for a single trusted account. The access token is not a multi-user identity system.
+Obtain guardian consent before requesting verification. Enter the code received by the guardian to verify the number. Contacts are encrypted at rest in a private server-side vault. Do not commit secrets or vault files. The server binds to loopback. For deployment, use an HTTPS reverse proxy, set `PUBLIC_ORIGIN` to the exact HTTPS origin, secure access to the server and arrange an independent security review. The server is designed for a single trusted account. Phone sign-in is designed for one authorized account. Keep the configured number private and secure the mobile account.
 
 SOS attempts SMS, WhatsApp and calls independently for each verified contact. Provider acceptance is not delivery or acknowledgement. Status is polled while the server is running. Missing credentials result in failed/unavailable status. No location is collected. Guardian acknowledgement is not implemented. This is not an emergency services dispatch system. Contact local emergency services directly when needed.
 
