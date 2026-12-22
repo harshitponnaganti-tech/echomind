@@ -4,8 +4,13 @@
   const B=window.EchoMindBridge, $=id=>document.getElementById(id);
   const emotions={instant:'normal',sentence:'normal'};
   // A future expressive provider can implement apply(utterance, emotion, context).
-  // Web Speech has no portable emotion/prosody API. The default does nothing.
-  const provider={apply(){}};
+  // Rate and pitch are approximations. Actual emotional delivery depends on the voice.
+  const provider={apply(utter,emotion){
+    const settings={happy:[1.12,1.18],sad:[0.78,0.88],angry:[1.08,0.85],normal:[1,1]};
+    const [rate,pitch]=settings[emotion]||settings.normal;
+    utter.rate=Math.min(1.5,Math.max(0.5,utter.rate*rate));
+    utter.pitch=Math.min(1.5,Math.max(0.5,utter.pitch*pitch));
+  }};
   window.EchoMindV3={
     setSpeechProvider(p){ if(p && typeof p.apply==='function') Object.assign(provider,p); },
     applySpeech(utter,context){ provider.apply(utter,emotions[context]||'normal',context); },
@@ -14,13 +19,23 @@
   function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
   function emotion(context,anchor){
     const details=make('details',undefined,'v3-emotion');
-    details.append(make('summary','Speech expression'));
+    const summary=make('summary','Speech expression');details.append(summary);
     const label=make('label','Expression '), select=make('select');select.id='emotion-'+context;
     for(const [v,t] of [['normal','😐 Normal'],['happy','😊 Happy'],['sad','😢 Sad'],['angry','😠 Angry']]){
       const o=make('option',t);o.value=v;select.append(o);
     }
     select.value='normal';select.onchange=()=>{emotions[context]=select.value;};
-    label.append(select);details.append(label,make('small','Expression is applied only by a compatible speech provider.'));
+    const hint=make('small','Expression adjusts pace and pitch. Results depend on the device voice.');
+    label.append(select);details.append(label,hint);
+    function localize(){
+      const te=B.language()==='te';
+      summary.textContent=te?'మాటల భావం':'Speech expression';
+      label.firstChild.textContent=te?'భావం ':'Expression ';
+      const names=te?['😐 సాధారణం','😊 సంతోషం','😢 బాధ','😠 కోపం']:['😐 Normal','😊 Happy','😢 Sad','😠 Angry'];
+      [...select.options].forEach((o,i)=>o.textContent=names[i]);
+      hint.textContent=te?'వేగం, స్వరం మారుతాయి. ఫలితం పరికరంలోని వాయిస్‌పై ఆధారపడి ఉంటుంది.':'Expression adjusts pace and pitch. Results depend on the device voice.';
+    }
+    document.addEventListener('echomind:language',localize);localize();
     const field=context==='instant'?$('instant-text'):$('custom-text-input');
     field.addEventListener('input',()=>{if(field.value)details.open=true;else window.EchoMindV3.reset(context);});
     anchor.before(details);
