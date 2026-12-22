@@ -93,3 +93,8 @@ Obtain guardian consent before requesting verification. Enter the code received 
 SOS attempts SMS, WhatsApp and calls independently for each verified contact. Provider acceptance is not delivery or acknowledgement. Status is polled while the server is running. Missing credentials result in failed/unavailable status. No location is collected. Guardian acknowledgement is not implemented. This is not an emergency services dispatch system. Contact local emergency services directly when needed.
 
 Run simulated tests with `node --test tests/*.test.js`. Real provider delivery and device voice behavior require separate verification with consenting contacts.
+
+
+## Offline SOS through phone apps
+
+In Settings, save a consenting trusted contact under Offline SOS contact. The SOS dialog then offers SMS, WhatsApp and the device dialer. Each option opens the corresponding app for the user to confirm. No server, Node.js or Twilio is required for these options. The browser stores the contact locally without encryption, so use a private device. Phone apps, connectivity and delivery are device-dependent. These options do not send automatically or track delivery.
