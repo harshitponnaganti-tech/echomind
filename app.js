@@ -268,12 +268,21 @@
     const tokens = query.split(' ');
     const fragment = /\s$/.test(input) ? '' : tokens[tokens.length - 1];
     const seen = new Set();
+    const trailing = /\s$/.test(input);
+    const related = new Set();
+    if (trailing && query) {
+      for (const p of phrases) {
+        const key = phraseKey(p.text);
+        if (key.startsWith(query + ' ')) related.add(key.slice(query.length + 1).split(' ')[0]);
+      }
+    }
     return candidates.map((p, index) => {
       const key = phraseKey(p.text);
       const parts = key.split(' ');
       const score = !query ? (p.kind === 'phrase' ? 1 : 0)
         : key === query ? 0 : p.kind === 'phrase' && key.startsWith(query) ? 5
-        : p.kind === 'word' && fragment && key.startsWith(fragment) ? 3 : 0;
+        : p.kind === 'word' && fragment && key.startsWith(fragment) ? 3
+        : trailing && related.has(key) ? 4 : 0;
       return { ...p, key, score, index };
     }).filter(p => p.score > 0 && p.key !== query && !seen.has(p.key) && seen.add(p.key))
       .sort((a,b) => b.score - a.score || a.index - b.index).slice(0, 5);
@@ -289,6 +298,7 @@
     }
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   function renderInstantSuggestions() {
@@ -608,6 +618,7 @@
     $('home-quick-grid').querySelectorAll('.quick-card').forEach(card => {
       card.addEventListener('click', () => {
         state.activeCategory = card.dataset.cat;
+        if ($('card-browser')) $('card-browser').open = true;
         state.searchQuery = '';
         setView('board');
       });
@@ -1096,6 +1107,7 @@
         const text = p.texts[state.lang] || p.texts.en;
         redoStack.length = 0;
         state.sentence = [{ text, cat: p.cat }];
+        $('advanced-builder').open = true;
         saveState();
         setView('board');
       });
@@ -1308,7 +1320,8 @@
     const button = $('board-return');
     button.addEventListener('click', () => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      $('board-sticky').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      $('advanced-builder').open = true;
+      $('advanced-builder').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     });
   }
 
@@ -1564,6 +1577,7 @@
 
   window.EchoMindBridge = {
     language: () => state.lang,
+    quickStarters: () => rankedPhrases().slice(0, 6).map(p => p.text),
     words: () => getAllCards().map(c => c.label).concat(state.phrases.map(p => p.texts[state.lang] || p.texts.en)),
     sentence: () => state.sentence.map(s => s.text).join(' ').trim(),
     correctSentence: (start, end, replacement) => {
