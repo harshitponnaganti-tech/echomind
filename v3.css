@@ -24,3 +24,32 @@
 .v3-offline { margin:12px 0; padding:10px; border:1px solid #b79bcb; border-radius:12px; }
 .v3-offline-link { display:inline-flex; align-items:center; min-height:44px; padding:8px 12px; margin:4px; border-radius:10px; color:#35204f; background:#e9d6ff; font-weight:700; text-decoration:underline; }
 .v3-offline-link:focus-visible { outline:3px solid #51259d; outline-offset:2px; }
+
+/* Quick Speak is the primary path. The card tools remain available below it. */
+[hidden]{display:none!important}
+.board-controls-flow{position:static!important}
+.quick-speak{background:linear-gradient(135deg,rgba(255,250,235,.94),rgba(245,232,255,.87));border:1px solid rgba(255,255,255,.85);border-radius:26px;padding:clamp(16px,3vw,32px);box-shadow:0 12px 35px #794a3620;scroll-margin-top:90px}
+.quick-speak-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.quick-speak-heading h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0;color:#30204e}
+.quick-speak button,.advanced-builder summary,.card-browser summary{cursor:pointer}
+#quick-toggle,.starter-chip,.compose-expression button{border:1px solid #bda9e5;border-radius:14px;background:#f1e8ff;color:#402276;padding:10px 15px;min-height:44px;font-weight:700}
+.quick-starters h2{font-size:1rem;margin:0 0 9px;color:#493567}
+#board-quick-starters,#instant-suggestions{display:flex;flex-wrap:wrap;gap:8px}
+.quick-starters{margin-bottom:18px}
+.starter-chip{background:#fff8ed;color:#4d305d;border-color:#e5c4ad;text-align:left}
+.quick-speak .instant-speak{display:grid!important;grid-template-columns:1fr auto;gap:10px;background:none!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0}
+.quick-speak .instant-speak label{grid-column:1/-1;font-weight:700;color:#392357}
+#instant-text{width:100%;min-width:0;resize:vertical;min-height:82px;padding:14px;border:1px solid #bca9d4;border-radius:16px;background:#fffaf4;color:#302342;font:inherit}
+#instant-submit{align-self:stretch;border:0;border-radius:16px;background:linear-gradient(135deg,#6335cb,#375ddd);color:white;padding:14px 20px;font-weight:700}
+.quick-speak .instant-options{grid-column:1/-1;display:block!important;background:transparent!important;padding:0!important;border:0!important}
+.quick-speak:not(.has-text) .instant-options{display:none!important}
+#instant-suggestions-label{display:block;font-size:.85rem;font-weight:700;color:#503c69;margin:3px 0 7px}
+.compose-expression{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;color:#48345e}
+.compose-expression label{display:flex;align-items:center;gap:8px;font-weight:700}
+.compose-expression select{min-height:44px;border:1px solid #bda9e5;border-radius:12px;background:#fffaf4;color:#302342;padding:8px}
+.compose-expression small{font-size:.78rem}
+.advanced-builder,.card-browser{margin:14px 0;border:1px solid #ead2be;border-radius:18px;background:rgba(255,248,235,.8);padding:12px 16px}
+.advanced-builder summary,.card-browser summary{font-weight:700;color:#493364;min-height:36px;padding:8px 0}
+.card-browser .board-filter-sticky{position:static!important}
+.quick-speak :focus-visible,.advanced-builder summary:focus-visible,.card-browser summary:focus-visible{outline:3px solid #5730b5;outline-offset:3px}
+@media(max-width:600px){.quick-speak .instant-speak{grid-template-columns:1fr}#instant-submit{min-height:48px}.quick-speak-heading{align-items:flex-start}.compose-expression label{flex-wrap:wrap}.quick-speak{border-radius:20px}}
