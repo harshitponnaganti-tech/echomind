@@ -106,7 +106,10 @@
     utter.rate = state.rate;
 
     const voices = window.speechSynthesis.getVoices();
-    const match = voices.find(v => v.lang.toLowerCase().startsWith(state.lang.toLowerCase()));
+    const targetLocale = langObj.speechLang.toLowerCase();
+    const targetPrefix = state.lang.toLowerCase();
+    const match = voices.find(v => v.lang.toLowerCase() === targetLocale)
+      || voices.find(v => v.lang.toLowerCase().startsWith(targetPrefix));
     if (match) utter.voice = match;
 
     utter.onstart = () => {
@@ -147,15 +150,37 @@
     });
   }
 
-  function setView(viewName) {
-    state.view = viewName;
+  function setPopoverOpen(popoverId, btnId, open) {
+    const pop = $(popoverId);
+    const btn = $(btnId);
+    if (pop) pop.classList.toggle('open', open);
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+  }
+
+  function closeAllPopovers() {
+    setPopoverOpen('lang-popover', 'lang-menu-btn', false);
+    setPopoverOpen('settings-popover', 'settings-menu-btn', false);
+  }
+
+  function closeAllModals() {
+    $('modal-add-phrase').classList.remove('open');
+    $('modal-add-word').classList.remove('open');
+  }
+
+  function setView(viewName, syncHash = true) {
+    const valid = ['home', 'board', 'phrases'];
+    const target = valid.includes(viewName) ? viewName : 'home';
+    state.view = target;
     saveState();
-    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
-    document.querySelectorAll('.nav-pill').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
-    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+    if (syncHash && window.location.hash !== `#${target}`) {
+      history.replaceState(null, '', `#${target}`);
+    }
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${target}`));
+    document.querySelectorAll('.nav-pill').forEach(b => b.classList.toggle('active', b.dataset.view === target));
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === target));
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (viewName === 'board') renderBoard();
-    if (viewName === 'phrases') renderPhrasesView();
+    if (target === 'board') renderBoard();
+    if (target === 'phrases') renderPhrasesView();
   }
 
   function setLanguage(langCode) {
@@ -273,7 +298,7 @@
     itemsWrap.querySelectorAll('.popover-item').forEach(btn => {
       btn.addEventListener('click', () => {
         setLanguage(btn.dataset.lang);
-        $('lang-popover').classList.remove('open');
+        setPopoverOpen('lang-popover', 'lang-menu-btn', false);
       });
     });
 
@@ -369,14 +394,19 @@
   function renderBoard() {
     renderSentenceBuilder();
 
+    const searchInput = $('board-search-input');
+    if (searchInput && searchInput.value !== (state.searchQuery || '')) {
+      searchInput.value = state.searchQuery || '';
+    }
+
     const tabs = $('category-tabs');
-    const allTab = `<button class="cat-tab ${state.activeCategory === 'all' ? 'active' : ''}" data-cat="all" role="tab">
+    const allTab = `<button class="cat-tab ${state.activeCategory === 'all' ? 'active' : ''}" data-cat="all" role="tab" aria-selected="${state.activeCategory === 'all'}">
       <span class="cat-tab-dot" style="--cat-color: var(--purple);"></span>
-      <span>${t('navBoard') === 'Board' ? 'All' : (state.lang === 'es' ? 'Todo' : state.lang === 'fr' ? 'Tout' : 'सभी')}</span>
+      <span>${t('allTabLabel')}</span>
     </button>`;
 
     const catTabs = EchoData.CATEGORIES.map(c => `
-      <button class="cat-tab ${c.theme} ${state.activeCategory === c.id ? 'active' : ''}" data-cat="${c.id}" role="tab">
+      <button class="cat-tab ${c.theme} ${state.activeCategory === c.id ? 'active' : ''}" data-cat="${c.id}" role="tab" aria-selected="${state.activeCategory === c.id}">
         <span class="cat-tab-dot"></span>
         <span>${catName(c.id)}</span>
       </button>
@@ -618,19 +648,31 @@
 
     $('lang-menu-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      $('settings-popover').classList.remove('open');
-      $('lang-popover').classList.toggle('open');
+      const willOpen = !$('lang-popover').classList.contains('open');
+      setPopoverOpen('settings-popover', 'settings-menu-btn', false);
+      setPopoverOpen('lang-popover', 'lang-menu-btn', willOpen);
     });
     $('settings-menu-btn').addEventListener('click', (e) => {
       e.stopPropagation();
-      $('lang-popover').classList.remove('open');
-      $('settings-popover').classList.toggle('open');
+      const willOpen = !$('settings-popover').classList.contains('open');
+      setPopoverOpen('lang-popover', 'lang-menu-btn', false);
+      setPopoverOpen('settings-popover', 'settings-menu-btn', willOpen);
     });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.lang-dropdown-wrap')) {
-        $('lang-popover').classList.remove('open');
-        $('settings-popover').classList.remove('open');
+        closeAllPopovers();
       }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllPopovers();
+        closeAllModals();
+      }
+    });
+    ['modal-add-phrase', 'modal-add-word'].forEach(id => {
+      $(id).addEventListener('click', (e) => {
+        if (e.target === $(id)) $(id).classList.remove('open');
+      });
     });
 
     $('size-normal-btn').addEventListener('click', () => { state.textSize = 'normal'; saveState(); applyAccessibility(); });
@@ -688,6 +730,7 @@
 
     $('board-search-input').addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
+      saveState();
       renderBoard();
     });
 
@@ -720,7 +763,45 @@
     });
   }
 
+  function initAmbientSpotlight() {
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!canHover || reducedMotion) return;
+
+    const rootStyle = document.documentElement.style;
+    const glowSelector = '.quick-card, .comm-card, .phrase-card, .lang-strip';
+    let rafId = null;
+    let pointerX = 0;
+    let pointerY = 0;
+    let hoveredCard = null;
+
+    const flush = () => {
+      rafId = null;
+      rootStyle.setProperty('--spot-x', `${pointerX}px`);
+      rootStyle.setProperty('--spot-y', `${pointerY}px`);
+      rootStyle.setProperty('--spot-opacity', '1');
+      if (hoveredCard) {
+        const rect = hoveredCard.getBoundingClientRect();
+        hoveredCard.style.setProperty('--mx', `${pointerX - rect.left}px`);
+        hoveredCard.style.setProperty('--my', `${pointerY - rect.top}px`);
+      }
+    };
+
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      hoveredCard = e.target && e.target.closest ? e.target.closest(glowSelector) : null;
+      if (rafId === null) rafId = window.requestAnimationFrame(flush);
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', () => {
+      rootStyle.setProperty('--spot-opacity', '0');
+    });
+  }
+
   function renderAll() {
+    document.documentElement.lang = state.lang;
     applyAccessibility();
     renderStaticIcons();
     renderLocalizedText();
@@ -733,6 +814,18 @@
     document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
   }
 
+  if ('speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      window.speechSynthesis.getVoices();
+    });
+  }
+
+  const initialHash = window.location.hash.replace('#', '');
+  if (['home', 'board', 'phrases'].includes(initialHash)) {
+    state.view = initialHash;
+  }
+
   bindEvents();
+  initAmbientSpotlight();
   renderAll();
 })();
